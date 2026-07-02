@@ -577,7 +577,7 @@ export default function AdminDashboard() {
 // ---------------------------------------------------------------------------
 
 const styles: Record<string, React.CSSProperties> = {
-  shell: { display: "flex", minHeight: "100vh", backgroundColor: "#0a0a0a", paddingTop: "80px" },
+  shell: { display: "flex", minHeight: "100vh", backgroundColor: "#0a0a0a", paddingTop: "100px" },
 
   sidebar: {
     width: "220px",
@@ -588,8 +588,8 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: "column" as const,
     padding: "32px 16px",
     position: "sticky" as const,
-    top: "80px",
-    height: "calc(100vh - 80px)",
+    top: "100px",
+    height: "calc(100vh - 100px)",
   },
 
   sidebarLogo: { marginBottom: "40px", padding: "0 8px" },
