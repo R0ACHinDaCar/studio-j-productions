@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase-client";
 const EASE = [0.22, 1, 0.36, 1] as const;
 const ADMIN_EMAIL = "sjake7082@gmail.com";
 
-const STATUSES = ["Inquiry", "Filming", "Editing", "Review", "Delivered"];
+const STATUSES = ["Inquiry", "Filming", "Editing", "Review", "Delivered", "Delivered / Paid"];
 
 interface Client { id: string; name: string; email: string; }
 interface Project {
@@ -577,7 +577,7 @@ export default function AdminDashboard() {
 // ---------------------------------------------------------------------------
 
 const styles: Record<string, React.CSSProperties> = {
-  shell: { display: "flex", minHeight: "100vh", backgroundColor: "#0a0a0a" },
+  shell: { display: "flex", minHeight: "100vh", backgroundColor: "#0a0a0a", paddingTop: "60px" },
 
   sidebar: {
     width: "220px",
@@ -588,8 +588,8 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: "column" as const,
     padding: "32px 16px",
     position: "sticky" as const,
-    top: 0,
-    height: "100vh",
+    top: "60px",
+    height: "calc(100vh - 60px)",
   },
 
   sidebarLogo: { marginBottom: "40px", padding: "0 8px" },
