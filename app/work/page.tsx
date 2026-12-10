@@ -10,8 +10,8 @@ export default function Work() {
             Selected <em>work.</em>
           </h1>
           <p className="lead">
-            Three films from the studio. Open a project for an excerpt and the
-            full film.
+            Film and photography by Jake Smith, from the starting line to the
+            wedding aisle.
           </p>
         </header>
         <div className="page-bottom">

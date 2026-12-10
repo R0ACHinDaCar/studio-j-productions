@@ -58,10 +58,10 @@ export default function Home() {
       <section className="wrap studio-story section-space">
         <div className="portrait-home">
           <img
-            src="/media/studio-first-light.webp"
-            width="1040"
-            height="960"
-            alt="Warm morning light spreading over a wooded ridgeline in Jake’s studio reel"
+            src="/media/studio-trackside.webp"
+            width="1500"
+            height="1000"
+            alt="A photographer crouches beside the competition floor with a camera at a robotics event"
             loading="lazy"
           />
         </div>

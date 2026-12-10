@@ -731,3 +731,24 @@ p {
     height: 38px;
   }
 }
+
+.collection-title {
+  margin-bottom: 1.5rem;
+  font-size: clamp(1.65rem, 3vw, 2.8rem);
+}
+.photo-projects {
+  margin-top: clamp(3.3rem, 5vw, 5.5rem);
+}
+.portfolio-grid.expanded {
+  row-gap: 2.5rem;
+}
+.gallery-slide > img {
+  width: 100%;
+  height: min(62dvh, 36rem);
+  object-fit: contain;
+  background: var(--sand);
+}
+.gallery-controls {
+  display: flex;
+  gap: 0.45rem;
+}

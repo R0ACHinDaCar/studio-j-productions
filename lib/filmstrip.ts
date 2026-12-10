@@ -13,10 +13,10 @@ export const filmstripFrames: readonly FilmstripFrame[] = [
     project: "Studio reel",
   },
   {
-    caption: "At the controls",
-    src: "/media/strip-driver.webp",
-    alt: "Hands adjusting the controls of a radio transmitter at the robot workshop",
-    project: "Battle Bots",
+    caption: "Down the aisle",
+    src: "/media/strip-wedding.webp",
+    alt: "An outdoor wedding ceremony in the warm light of sunset",
+    project: "Eli & Maddie",
   },
   {
     caption: "Market from above",
@@ -37,9 +37,9 @@ export const filmstripFrames: readonly FilmstripFrame[] = [
     project: "Battle Bots",
   },
   {
-    caption: "Under the scoreboard",
-    src: "/media/strip-score.webp",
-    alt: "The overhead scoreboard and lights above the Georgia robotics field",
-    project: "FRC Georgia State Recap",
+    caption: "Before the start",
+    src: "/media/strip-cross-country.webp",
+    alt: "An overhead view of the cross-country team in red warming up",
+    project: "FCHS Cross Country",
   },
 ];

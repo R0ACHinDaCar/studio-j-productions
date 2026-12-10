@@ -7,10 +7,12 @@ function isSameOriginForm(request: NextRequest) {
   const site = request.headers.get("sec-fetch-site");
   if (site !== null) return site === "same-origin";
 
-  const source = request.headers.get("origin") ?? request.headers.get("referer");
+  const source =
+    request.headers.get("origin") ?? request.headers.get("referer");
   if (!source || !URL.canParse(source)) return false;
   const origin = new URL(source);
-  const protocol = process.env.VERCEL === "1" ? "https:" : request.nextUrl.protocol;
+  const protocol =
+    process.env.VERCEL === "1" ? "https:" : request.nextUrl.protocol;
   return (
     (protocol === "https:" || protocol === "http:") &&
     origin.protocol === protocol &&

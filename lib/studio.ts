@@ -9,7 +9,39 @@ export const statuses = [
   "Delivered / Paid",
 ] as const;
 
-export const films = [
+export type StudioFilm = {
+  id: string;
+  title: string;
+  category: string;
+  alt: string;
+  workCover: string;
+  workAlt: string;
+  description: string;
+  full?: string;
+};
+
+export const films: readonly StudioFilm[] = [
+  {
+    id: "eli-maddie",
+    title: "Eli & Maddie",
+    category: "Wedding film",
+    alt: "Eli and Maddie holding hands in a field at sunset",
+    workCover: "work-eli-maddie.webp",
+    workAlt: "The couple standing together beneath the bridal veil",
+    description:
+      "An outdoor ceremony and a quiet moment together in the last light of the day.",
+  },
+  {
+    id: "fchs-cross-country",
+    title: "FCHS Cross Country",
+    category: "Sports film",
+    alt: "A runner in a red singlet following the wooded race course",
+    workCover: "work-fchs-cross-country.webp",
+    workAlt: "A field of cross-country runners leaving the starting line",
+    description:
+      "Race day with FCHS, from the team warm-up to the course through the woods.",
+    full: "https://drive.google.com/file/d/1h0LMV0jmm8wI7C46tqb-2QfZodYK2i5n/view",
+  },
   {
     id: "battle-bots",
     title: "Battle Bots",
@@ -52,7 +84,7 @@ export const services = [
     description: "The room, the crowd, and the moments between them.",
     details:
       "Coverage for conferences, private celebrations, and live performances.",
-    image: "service-events.webp",
+    image: "night-to-shine-celebration.webp",
   },
   {
     id: "promotional-content",
@@ -68,7 +100,7 @@ export const services = [
     description: "Still images for the people and products behind a brand.",
     details:
       "Portraits, product photography, event stills, and commercial imagery.",
-    image: "service-photography.webp",
+    image: "homestead-plated.webp",
   },
   {
     id: "sports",
