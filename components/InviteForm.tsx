@@ -76,7 +76,7 @@ export function InviteForm({
   const message =
     "Hi " +
     name.split(" ")[0] +
-    ", here’s your personal Studio J project link. Open it to choose your password: " +
+    ", here’s the setup link for your client studio at Studio J. Open it to choose your password. " +
     url;
   return (
     <section className="workspace-card invite-panel" id="invite-panel">
@@ -142,7 +142,7 @@ export function InviteForm({
             <>
               <p>
                 Share this one-time link directly with <strong>{name}</strong>.
-                They’ll choose a password and open their workspace.
+                They’ll choose a password and open their own client studio.
               </p>
               <label className="field">
                 Personal setup link

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Portfolio, ContactBand } from "@/components/Portfolio";
-import { Reel } from "@/components/Film";
+import { Reel } from "@/components/Reel";
+import "./cinema.css";
 import { LegacyLanding } from "@/components/LegacyLanding";
 import { services } from "@/lib/studio";
 
@@ -8,19 +9,15 @@ export default function Home() {
   return (
     <main id="main">
       <LegacyLanding />
-      <section className="home-intro wrap">
-        <div>
-          <p className="label studio-label">
-            Atlanta, Georgia <span aria-hidden="true" /> Film & photography
-          </p>
-          <h1>
-            Stories in <em>motion.</em>
-          </h1>
+      <section className="opening-titles wrap" aria-labelledby="opening-title">
+        <div className="opening-credit">
+          <p>Film &amp; photography</p>
+          <span className="credit-rule" aria-hidden="true" />
+          <p>Atlanta, Georgia</p>
         </div>
-        <p className="hero-deck">
-          Independent films and photography by Jake Smith. From the sidelines to
-          the studio.
-        </p>
+        <h1 id="opening-title">
+          <span>Stories in</span> <em>motion.</em>
+        </h1>
       </section>
       <Reel />
       <section className="wrap section-space" id="selected-work">
@@ -61,10 +58,10 @@ export default function Home() {
       <section className="wrap studio-story section-space">
         <div className="portrait-home">
           <img
-            src="/media/jake-smith.webp"
-            width="960"
-            height="1440"
-            alt="Jake Smith, founder and director of Studio J Productions"
+            src="/media/studio-first-light.webp"
+            width="1040"
+            height="960"
+            alt="Warm morning light spreading over a wooded ridgeline in Jake’s studio reel"
             loading="lazy"
           />
         </div>

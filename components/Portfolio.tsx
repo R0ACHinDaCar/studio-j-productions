@@ -18,8 +18,8 @@ export function Portfolio({ expanded = false }: { expanded?: boolean }) {
           >
             <span className="film-image">
               <img
-                src={"/media/" + film.id + ".webp"}
-                alt={film.alt}
+                src={"/media/" + (expanded ? film.workCover : film.id + ".webp")}
+                alt={expanded ? film.workAlt : film.alt}
                 loading="lazy"
                 width="720"
                 height="680"

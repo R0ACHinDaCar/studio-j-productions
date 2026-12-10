@@ -1,0 +1,495 @@
+.brief-page {
+  max-width: 82rem;
+  padding-block: clamp(2rem, 5vw, 5.5rem);
+}
+.brief-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 6.5rem);
+}
+.print-stage {
+  position: sticky;
+  top: 6.2rem;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  padding: clamp(2rem, 4.5vw, 4.5rem);
+  min-height: clamp(30rem, 45vw, 43rem);
+  background:
+    radial-gradient(ellipse at 23% 3%, #faf8ef, transparent 65%), #e9e6da;
+  border: 1px solid #dedbcf;
+  border-radius: 4px;
+  perspective: 1000px;
+}
+.brief-print {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  padding: 5%;
+  border: 1px solid #c5c1b0;
+  background: #f9f7ee;
+  box-shadow:
+    1px 2px 0 #dad5c6,
+    2px 4px 0 #f4f1e7,
+    3px 5px 0 #cec7b7,
+    5px 10px 12px #534e3522,
+    9px 24px 35px #534e352c;
+  transform: rotateY(-5deg) rotateX(4deg) rotateZ(-3deg);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.print-mast,
+.print-credit {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-size: 0.77rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.print-mast {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #49483f;
+}
+.print-mast span:first-child {
+  font-weight: 650;
+}
+.print-credit {
+  padding-top: 0.62rem;
+  border-top: 1px solid #77766b;
+  color: #55554d;
+  overflow-wrap: anywhere;
+}
+.print-credit span:last-child {
+  text-align: right;
+}
+.print-plate,
+.brief-tile {
+  --pigment: #96573a;
+  --base: #ead0ab;
+  --glow: #fff7d9;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    147deg,
+    var(--glow) 0%,
+    var(--base) 45%,
+    color-mix(in srgb, var(--base), var(--pigment) 27%) 100%
+  );
+}
+.print-plate {
+  margin-block: 0.8rem;
+  width: 100%;
+  aspect-ratio: 1.27;
+}
+.print-promotional-content .print-plate,
+.tile-promotional-content {
+  --pigment: #805b28;
+  --base: #edc887;
+  --glow: #fff4ce;
+}
+.print-events .print-plate,
+.tile-events {
+  --pigment: #694353;
+  --base: #d9b6c0;
+  --glow: #fff1e8;
+}
+.print-photography .print-plate,
+.tile-photography {
+  --pigment: #395866;
+  --base: #abbfc5;
+  --glow: #eef9ee;
+}
+.print-sports .print-plate,
+.tile-sports {
+  --pigment: #405937;
+  --base: #bed18c;
+  --glow: #eef2c9;
+}
+.print-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  container-type: inline-size;
+}
+.print-art i {
+  position: absolute;
+  left: calc(13% + var(--ring) * 1.5%);
+  top: calc(25% - var(--ring) * 0.35%);
+  width: 48%;
+  height: 54%;
+  border: max(1px, 0.43cqw) solid var(--pigment);
+  border-radius: 50%;
+  transform: rotate(calc(-32deg + var(--ring) * 3deg));
+}
+.art-events i {
+  width: 70%;
+  height: 56%;
+  top: calc(13% + var(--ring) * 1.4%);
+  left: calc(5% + var(--ring) * 0.85%);
+  transform: rotate(calc(-40deg + var(--ring) * 3.4deg));
+}
+.art-promotional-content i {
+  border-radius: 8%;
+  height: 56%;
+  width: 41%;
+  left: calc(17% + var(--ring) * 1.3%);
+  top: calc(19% + var(--ring) * 0.35%);
+  transform: rotate(calc(40deg - var(--ring) * 3deg));
+}
+.art-photography i {
+  left: calc(18.5% + var(--ring) * 1.15%);
+  top: calc(9% + var(--ring) * 1.35%);
+  width: calc(63% - var(--ring) * 1.9%);
+  height: calc(82% - var(--ring) * 2.45%);
+  transform: rotate(calc(-20deg + var(--ring) * 3deg));
+}
+.art-sports i {
+  left: calc(-13% + var(--ring) * 2.2%);
+  top: calc(60% - var(--ring) * 2.6%);
+  width: 95%;
+  height: 53%;
+  border-radius: 45%;
+  transform: rotate(-27deg);
+}
+.print-plate .print-art {
+  transition: transform 0.5s ease;
+}
+.brief-print[data-direction="High energy"] .print-art {
+  transform: scale(1.32) rotate(-10deg);
+}
+.brief-print[data-direction="Cinematic"] .print-art {
+  transform: scale(1.08, 0.76);
+}
+.brief-print[data-direction="Candid"] .print-art {
+  transform: translateX(4%) rotate(9deg);
+}
+.print-rule {
+  position: absolute;
+  inset: 8%;
+  border: 1px solid #fffbea;
+  opacity: 0;
+  transition:
+    inset 0.5s ease,
+    opacity 0.4s;
+}
+.brief-print[data-format="Vertical"] .print-rule {
+  inset: 6% 30%;
+  opacity: 0.9;
+}
+.brief-print[data-format="Horizontal"] .print-rule {
+  inset: 19% 6%;
+  opacity: 0.9;
+}
+.print-type {
+  font: 400 clamp(2.1rem, 4vw, 4.35rem)/1 var(--serif);
+  letter-spacing: -0.07em;
+  margin-bottom: 0.9rem;
+  animation: print-in 0.35s ease-out both;
+}
+.print-type em {
+  color: #8c563b;
+}
+@keyframes print-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.brief-progress,
+.brief-subjects,
+.brief-options {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.brief-progress {
+  display: flex;
+  list-style: none;
+  margin-bottom: clamp(1.6rem, 3vw, 2.5rem);
+  gap: 0.55rem;
+}
+.brief-progress li {
+  flex: 1;
+  padding-top: 0.5rem;
+  border-top: 2px solid #cfcdc1;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.brief-progress li[aria-current],
+.brief-progress li[data-complete="true"] {
+  border-top-color: #393f35;
+  color: var(--ink);
+}
+.brief-progress li[aria-current] {
+  font-weight: 650;
+}
+.brief-controls h1 {
+  font-size: clamp(2.75rem, 4.3vw, 5rem);
+  line-height: 1.04;
+  scroll-margin-top: 6rem;
+}
+.brief-controls h1:focus {
+  outline: none;
+}
+.brief-intro,
+.brief-finish > p:not(.label) {
+  color: var(--muted);
+  margin: 0.85rem 0 1.8rem;
+  font-size: 1.03rem;
+}
+.brief-subjects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.brief-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  padding: 0.75rem 0.8rem 0.85rem;
+  border-radius: 7px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s,
+    background 0.18s;
+}
+.brief-choice input,
+.brief-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.brief-choice:focus-within,
+.brief-pill:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.brief-choice:has(:checked) {
+  border-color: #545c4b;
+  box-shadow: inset 0 0 0 1px #545c4b;
+  background: #f3f4eb;
+}
+.brief-tile {
+  width: 2.75rem;
+  height: 2.25rem;
+  border-radius: 2px;
+  margin-bottom: 0.7rem;
+}
+.brief-tile .print-art i:nth-child(2n) {
+  visibility: hidden;
+}
+.brief-choice-copy b {
+  display: block;
+  font-size: 1.02rem;
+  line-height: 1.18;
+  font-weight: 600;
+}
+.brief-choice-copy small {
+  font-size: 0.83rem;
+  line-height: 1.3;
+  color: var(--muted);
+  display: block;
+  margin-top: 0.3rem;
+}
+.choice-dot {
+  position: absolute;
+  right: 0.75rem;
+  top: 0.85rem;
+  border: 1px solid #aaa99e;
+  border-radius: 50%;
+  width: 0.83rem;
+  height: 0.83rem;
+}
+.brief-choice:has(:checked) .choice-dot {
+  background: #464e3d;
+  border: 3px solid var(--paper);
+  outline: 1px solid #464e3d;
+}
+.brief-options {
+  margin: 1.2rem 0;
+}
+.brief-options legend {
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.65rem;
+}
+.brief-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.brief-pill {
+  position: relative;
+  cursor: pointer;
+  border-radius: 30px;
+}
+.brief-pill span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 30px;
+  font-size: 0.94rem;
+}
+.brief-pill input:checked + span {
+  background: #444c3c;
+  border-color: #444c3c;
+  color: white;
+}
+.brief-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.brief-actions .button {
+  min-width: 8rem;
+}
+.brief-back {
+  margin-right: auto;
+  border: 0;
+  background: none;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.brief-controls .extra-fields {
+  padding: 0.75rem 0;
+}
+.brief-controls .two-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.brief-finish strong {
+  font-weight: 550;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.brief-finish .label {
+  margin-block: 1.2rem 0.6rem;
+}
+@media (hover: hover) {
+  .brief-choice:hover {
+    border-color: #888c7e;
+    transform: translateY(-2px);
+  }
+  .brief-print:hover {
+    transform: rotateY(-1deg) rotateX(1deg) rotateZ(-1deg);
+  }
+}
+@media (max-width: 800px) {
+  .brief-desk {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .print-stage {
+    min-height: 24rem;
+    padding: 1.4rem;
+  }
+}
+@media (max-width: 660px) {
+  .brief-page {
+    padding-block: 1.15rem 2.5rem;
+  }
+  .brief-desk {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.35rem;
+  }
+  .print-stage {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    padding: 0.95rem 1.25rem;
+    overflow: hidden;
+  }
+  .brief-print {
+    display: grid;
+    grid-template-columns: minmax(3rem, 0.72fr) minmax(0, 1.3fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 0.23rem 0.85rem;
+    width: min(100%, 24rem);
+    padding: 0.7rem;
+    transform: rotate(-2deg);
+  }
+  .print-plate {
+    grid-area: 1 / 1 / 4 / 2;
+    margin: 0;
+    height: 100%;
+    min-height: 6rem;
+    aspect-ratio: auto;
+  }
+  .print-mast {
+    align-self: start;
+    padding: 0 0 0.3rem;
+    gap: 0.35rem;
+  }
+  .print-mast span:first-child {
+    display: none;
+  }
+  .print-type {
+    align-self: center;
+    font-size: clamp(1.7rem, 7vw, 2.6rem);
+    margin: 0.2rem 0;
+  }
+  .print-credit {
+    font-size: 0.75rem;
+    display: block;
+    padding-top: 0.25rem;
+  }
+  .print-credit span {
+    display: block;
+    text-align: left !important;
+  }
+  .print-credit span:first-child {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .brief-progress {
+    margin-bottom: 1.2rem;
+  }
+  .brief-controls h1 {
+    font-size: clamp(2.2rem, 8vw, 3.25rem);
+  }
+  .brief-intro {
+    margin: 0.6rem 0 1rem;
+  }
+  .brief-subjects {
+    gap: 0.5rem;
+  }
+  .brief-actions {
+    margin-top: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-print,
+  .print-art,
+  .print-rule,
+  .brief-choice {
+    transition: none !important;
+  }
+  .print-type {
+    animation: none;
+  }
+}

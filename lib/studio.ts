@@ -15,6 +15,8 @@ export const films = [
     title: "Battle Bots",
     category: "Brand film",
     alt: "The orange cutting disc and motor of a combat robot",
+    workCover: "work-controls.webp",
+    workAlt: "Hands connecting the wiring of a robot in the workshop",
     description:
       "A close look at the moving parts of a combat robot, cut for a promotional film.",
     full: "https://ug.link/endeavor/filemgr/share-download/?id=e9fcd40de8f24a93b57cba82b49cd565",
@@ -24,6 +26,8 @@ export const films = [
     title: "FRC Georgia State Recap",
     category: "Event film",
     alt: "A robot collecting yellow game pieces at the FRC Georgia competition",
+    workCover: "work-pit.webp",
+    workAlt: "Team members leaning over their robot at the Georgia competition",
     description:
       "A recap of the Georgia state robotics competition, from the field to the teams behind the machines.",
     full: "https://ug.link/endeavor/filemgr/share-download/?id=99fa82b9fc0340b6abbba59db670beb9",
@@ -33,6 +37,8 @@ export const films = [
     title: "Commercial Air Systems",
     category: "Brand film",
     alt: "A Commercial Air Systems crew guiding a crane-lifted HVAC unit",
+    workCover: "work-rooftop.webp",
+    workAlt: "Rooftops seen from above the Commercial Air Systems job site",
     description:
       "A field crew guides an HVAC unit into place in this on-location film for Commercial Air Systems.",
     full: "https://ug.link/endeavor/filemgr/share-download/?id=06683b38119b48238d4cf956b0c6a41e",
@@ -46,7 +52,7 @@ export const services = [
     description: "The room, the crowd, and the moments between them.",
     details:
       "Coverage for conferences, private celebrations, and live performances.",
-    image: "frc-georgia.webp",
+    image: "service-events.webp",
   },
   {
     id: "promotional-content",
@@ -54,7 +60,7 @@ export const services = [
     description: "Brand and product films with a clear point of view.",
     details:
       "Brand films, product showcases, launch campaigns, and social edits.",
-    image: "battle-bots.webp",
+    image: "service-brand.webp",
   },
   {
     id: "photography",
@@ -62,7 +68,7 @@ export const services = [
     description: "Still images for the people and products behind a brand.",
     details:
       "Portraits, product photography, event stills, and commercial imagery.",
-    image: "commercial-air.webp",
+    image: "service-photography.webp",
   },
   {
     id: "sports",
@@ -71,7 +77,7 @@ export const services = [
       "The anticipation before the play and the energy that follows.",
     details:
       "Game coverage, highlight reels, athlete profiles, and team films.",
-    image: "reel-cover.webp",
+    image: "service-sports.webp",
   },
 ] as const;
 export const formats = ["Horizontal", "Vertical", "Not sure yet"];

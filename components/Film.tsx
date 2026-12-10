@@ -10,6 +10,7 @@ type FilmProps = {
   children: React.ReactNode;
   className: string;
   label: string;
+  onOpenChange?: (open: boolean) => void;
 };
 export function Film({
   title,
@@ -19,6 +20,7 @@ export function Film({
   children,
   className,
   label,
+  onOpenChange,
 }: FilmProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -41,6 +43,7 @@ export function Film({
         onClick={() => {
           dialog.current?.showModal();
           setOpen(true);
+          onOpenChange?.(true);
         }}
       >
         {children}
@@ -49,7 +52,10 @@ export function Film({
         ref={dialog}
         className="film-dialog"
         aria-labelledby={id}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          onOpenChange?.(false);
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
@@ -89,81 +95,5 @@ export function Film({
         )}
       </dialog>
     </>
-  );
-}
-
-export function Reel() {
-  const stage = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = stage.current;
-    if (!element) return;
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let visible = true;
-    function draw() {
-      frame = 0;
-      if (!element || preference.matches || !visible) return;
-      const rect = element.getBoundingClientRect();
-      const p = Math.max(
-        0,
-        Math.min(
-          1,
-          (window.innerHeight * 0.55 - rect.top) / (window.innerHeight * 0.7),
-        ),
-      );
-      element.style.setProperty("--travel", p.toFixed(4));
-    }
-    function schedule() {
-      if (!frame && visible) frame = requestAnimationFrame(draw);
-    }
-    function motion() {
-      if (preference.matches) element?.style.removeProperty("--travel");
-      else schedule();
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) schedule();
-    });
-    observer.observe(element);
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    preference.addEventListener("change", motion);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      preference.removeEventListener("change", motion);
-    };
-  }, []);
-  return (
-    <div className="reel-stage" ref={stage}>
-      <div className="reel-window">
-        <img
-          className="reel-still"
-          src="/media/reel-cover.webp"
-          width="1920"
-          height="1080"
-          fetchPriority="high"
-          alt="Daylight on the field as football players line up for the next play"
-        />
-        <div className="reel-overlay">
-          <Film
-            title="Studio reel"
-            source="/media/studio-reel.mp4"
-            poster="/media/reel-cover.webp"
-            className="reel-play"
-            label="Play the 15-second studio reel"
-          >
-            <span className="play-disc">
-              <Icon name="play" size={18} />
-            </span>
-            <span>Play studio reel</span>
-          </Film>
-          <span className="timecode">00:15</span>
-        </div>
-      </div>
-    </div>
   );
 }

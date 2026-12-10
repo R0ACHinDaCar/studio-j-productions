@@ -49,12 +49,12 @@ export function Login({ admin = false }: { admin?: boolean }) {
   return (
     <main id="main" className="auth-main">
       <section className="auth-box">
-        <p className="label">{admin ? "Studio admin" : "Client portal"}</p>
+        <p className="label">{admin ? "Studio admin" : "Client studio"}</p>
         <h1>{admin ? "Studio sign in" : "Welcome Back"}</h1>
         <p>
           {admin
             ? "Manage clients, projects, and inquiries."
-            : "Sign in to view your project, files, and updates."}
+            : "Sign in to your studio for project updates, files, and messages from Jake."}
         </p>
         <form action={action} className="form-stack">
           <label className="field">
@@ -175,16 +175,16 @@ export function Join({ legacy = false }: { legacy?: boolean }) {
   return (
     <main id="main" className="auth-main">
       <section className="auth-box">
-        <p className="label">Client portal</p>
+        <p className="label">Client studio</p>
         <h1>
           {token?.kind === "recovery"
             ? "Reset your password"
-            : "Your project awaits."}
+            : "Welcome to your studio."}
         </h1>
         {ready && token ? (
           <>
             <p>
-              Choose a password to open your workspace. You can use it to sign
+              Choose a password to open your studio. You can use it to sign
               in next time.
             </p>
             <form className="form-stack" onSubmit={submit}>
@@ -195,7 +195,7 @@ export function Join({ legacy = false }: { legacy?: boolean }) {
                 </p>
               )}
               <button className="auth-submit" disabled={busy}>
-                {busy ? "Opening your workspace…" : "Open my workspace"}
+                {busy ? "Opening your studio…" : "Open my studio"}
               </button>
             </form>
           </>

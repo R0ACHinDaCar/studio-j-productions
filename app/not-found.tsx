@@ -7,7 +7,7 @@ export default function NotFound() {
         <h1>Page not found.</h1>
         <p>This page may have moved.</p>
         <Link className="button ink" href="/">
-          Return to the studio
+          Go to homepage
         </Link>
       </div>
     </main>

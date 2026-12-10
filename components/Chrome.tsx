@@ -56,7 +56,7 @@ export function Header() {
         </Link>
         {privatePage ? (
           <Link className="quiet-link private-home" href="/">
-            Back to the studio
+            Visit homepage
           </Link>
         ) : (
           <>
@@ -73,7 +73,7 @@ export function Header() {
             </nav>
             <div className="nav-actions">
               <Link className="portal-link" href="/portal">
-                <Icon name="user" size={16} /> Client portal
+                <Icon name="user" size={16} /> Client studio
               </Link>
               <Link className="button ink small" href="/book" onClick={close}>
                 Start a project
@@ -96,7 +96,7 @@ export function Header() {
                 className="mobile-links"
                 aria-label="Mobile navigation"
               >
-                {[...nav, ["Client portal", "/portal"]].map(([l, u]) => (
+                {[...nav, ["Client studio", "/portal"]].map(([l, u]) => (
                   <Link key={u} href={u} onClick={close}>
                     {l}
                   </Link>
@@ -127,7 +127,7 @@ export function Footer() {
           >
             Instagram
           </a>
-          <Link href="/portal">Client portal</Link>
+          <Link href="/portal">Client studio</Link>
         </div>
         <small>© {new Date().getFullYear()} Studio J Productions</small>
       </div>

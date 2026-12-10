@@ -78,9 +78,9 @@ figure {
 h1,
 h2,
 h3 {
-  font-weight: 510;
+  font-weight: 500;
   line-height: 1.06;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 h1 em,
@@ -274,88 +274,6 @@ p {
 .mobile-links {
   display: none;
 }
-.home-intro {
-  display: grid;
-  grid-template-columns: 1fr minmax(12rem, 17rem);
-  align-items: end;
-  gap: 2rem;
-  padding-block: clamp(3.8rem, 6.6vw, 6.5rem) clamp(2.3rem, 3.4vw, 3.6rem);
-}
-.studio-label {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  margin-bottom: 1.35rem;
-}
-.studio-label span {
-  display: inline-block;
-  width: 1.8rem;
-  height: 1px;
-  background: #8c8f80;
-}
-.home-intro h1 {
-  font-size: clamp(3.85rem, 7.9vw, 8rem);
-  line-height: 0.94;
-  letter-spacing: -0.058em;
-}
-.hero-deck {
-  color: #53554c;
-  font-size: clamp(1rem, 1.25vw, 1.22rem);
-  line-height: 1.5;
-  letter-spacing: -0.02em;
-  max-width: 17rem;
-  padding-bottom: 0.22rem;
-}
-.reel-stage {
-  --travel: 0;
-  width: min(100%, 100rem);
-  margin: 0 auto;
-  padding: 0 min(var(--gutter), 5.5rem);
-}
-.reel-window {
-  position: relative;
-  overflow: hidden;
-  background: #c7c8bd;
-  height: clamp(23rem, 41vw, 42rem);
-  border-radius: calc(20px - var(--travel) * 14px);
-  margin-inline: calc(-1 * var(--travel) * min(3.7vw, 3.8rem));
-}
-.reel-still {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 47%;
-  transform: scale(calc(1 + var(--travel) * 0.045));
-}
-.reel-window::after {
-  content: "";
-  position: absolute;
-  inset: 50% 0 0;
-  pointer-events: none;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.32));
-}
-.reel-overlay {
-  z-index: 1;
-  position: absolute;
-  inset: auto clamp(1.2rem, 2.6vw, 2.6rem) clamp(1.1rem, 2.3vw, 2.4rem);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: white;
-}
-.reel-play {
-  border: 0;
-  background: transparent;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0;
-  font-weight: 570;
-  font-size: 1rem;
-  text-shadow: 0 1px 10px #0006;
-}
-.play-disc,
 .card-play {
   display: grid;
   place-items: center;
@@ -363,26 +281,6 @@ p {
   background: var(--paper);
   color: var(--ink);
   text-shadow: none;
-}
-.play-disc {
-  width: 3.05rem;
-  height: 3.05rem;
-  transition: transform 0.25s;
-}
-.reel-play:hover .play-disc {
-  transform: scale(1.08);
-}
-.timecode {
-  font:
-    500 0.82rem/1.15 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  letter-spacing: 0.06em;
-  background: #171a17a8;
-  border: 1px solid #ffffff4a;
-  border-radius: 99px;
-  padding: 0.46rem 0.69rem;
 }
 .section-space {
   padding-block: clamp(4.2rem, 7.5vw, 7.5rem);
@@ -675,11 +573,6 @@ p {
   padding-block: 1.2rem;
   border-block: 1px solid var(--line);
 }
-@media (min-width: 1550px) {
-  .reel-stage {
-    max-width: calc(86rem + 11rem);
-  }
-}
 @media (max-width: 900px) {
   .desktop-links {
     position: static;
@@ -687,10 +580,6 @@ p {
     gap: 1.2rem;
   }
   .nav-actions {
-    gap: 1rem;
-  }
-  .home-intro {
-    grid-template-columns: 1fr minmax(12rem, 15rem);
     gap: 1rem;
   }
 }
@@ -733,33 +622,6 @@ p {
   .mobile-links a {
     padding: 0.75rem 0.2rem;
     font-size: 1rem;
-  }
-  .home-intro {
-    display: block;
-    padding-block: 3.1rem 1.6rem;
-  }
-  .studio-label {
-    font-size: 0.7rem;
-    gap: 0.6rem;
-    margin-bottom: 1rem;
-  }
-  .home-intro h1 {
-    font-size: clamp(3.3rem, 10.8vw, 5.1rem);
-  }
-  .hero-deck {
-    max-width: 23rem;
-    margin-top: 1.18rem;
-  }
-  .reel-window {
-    height: clamp(18.5rem, 71vw, 25rem);
-    border-radius: 14px;
-  }
-  .reel-still {
-    object-position: 50% 44%;
-  }
-  .play-disc {
-    width: 2.65rem;
-    height: 2.65rem;
   }
   .portfolio-grid {
     grid-template-columns: 1fr;
@@ -847,13 +709,25 @@ p {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-  .reel-window {
-    margin-inline: 0;
-    border-radius: 16px;
-  }
-  .reel-still,
-  .film-launch:hover .film-image img,
-  .reel-play:hover .play-disc {
+  .film-launch:hover .film-image img {
     transform: none;
+  }
+}
+
+@media (max-width: 375px) {
+  .nav-shell {
+    gap: 0.5rem;
+  }
+  .nav-actions {
+    gap: 0.35rem;
+  }
+  .nav-actions .button.small {
+    white-space: nowrap;
+    padding-inline: 0.7rem;
+    font-size: 0.82rem;
+  }
+  .mobile-toggle {
+    width: 38px;
+    height: 38px;
   }
 }

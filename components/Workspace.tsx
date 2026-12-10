@@ -25,29 +25,23 @@ export function Workspace({
   const project = projects.find((p) => p.id === selected) ?? projects[0];
   const files = webLink(project?.nas_link ?? null),
     invoice = webLink(project?.invoice_link ?? null);
+  const firstName = client?.name.trim().split(/\s+/)[0];
   const cover = webLink(project?.thumbnail_url ?? null);
   return (
     <main id="main" className="wrap workspace">
       <header className="workspace-heading">
         <div>
-          <p className="label">Client portal</p>
-          <h1>
-            {client
-              ? "Welcome, " +
-                (client.name.trim().split(/\s+/)[0] || "there") +
-                "."
-              : "Your workspace."}
-          </h1>
+          <h1>{firstName ? firstName + "’s studio." : "Your studio."}</h1>
         </div>
         <SignOut />
       </header>
       {!project ? (
         <section className="workspace-card empty-state">
           <Icon name="film" size={32} />
-          <h2>{client ? "Your workspace is ready." : "You’re signed in."}</h2>
+          <h2>{client ? "Your first project" : "You’re signed in."}</h2>
           <p>
             {client
-              ? "Your first project will appear here when Jake adds it."
+              ? "When Jake adds your project, you’ll find its updates and files here."
               : "Jake is connecting your project to this account. You can reach him directly for an update."}
           </p>
           <a className="text-link" href={"mailto:" + studioEmail}>
