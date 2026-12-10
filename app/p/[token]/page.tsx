@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Private project",
   robots: { index: false, follow: false },
-  referrer: "no-referrer" as const,
+  referrer: "same-origin" as const,
   openGraph: {
     title: "Private project · Studio J Productions",
     description: "Password required.",

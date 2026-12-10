@@ -1,5 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { guestCookie, guestRequest, validShare } from "@/lib/guest";
+
+function isSameOriginForm(request: NextRequest) {
+  // Browsers compute this before any reverse proxy rewrites the request host.
+  // It also survives an already-open form's older no-referrer policy.
+  const site = request.headers.get("sec-fetch-site");
+  if (site !== null) return site === "same-origin";
+
+  const source = request.headers.get("origin") ?? request.headers.get("referer");
+  if (!source || !URL.canParse(source)) return false;
+  const origin = new URL(source);
+  const protocol = process.env.VERCEL === "1" ? "https:" : request.nextUrl.protocol;
+  return (
+    (protocol === "https:" || protocol === "http:") &&
+    origin.protocol === protocol &&
+    origin.host === request.headers.get("host")
+  );
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> },
@@ -10,13 +28,7 @@ export async function POST(
   const url = request.nextUrl.clone();
   url.pathname = "/p/" + token;
   url.search = "";
-  const source = request.headers.get("origin");
-  if (
-    source &&
-    (!URL.canParse(source) ||
-      new URL(source).host !== request.headers.get("host") ||
-      !["http:", "https:"].includes(new URL(source).protocol))
-  )
+  if (!isSameOriginForm(request))
     return new Response("Invalid form origin.", { status: 403 });
   function redirectToGate(notice?: string) {
     if (notice) url.searchParams.set("notice", notice);

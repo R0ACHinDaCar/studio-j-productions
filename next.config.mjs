@@ -45,7 +45,10 @@ export default {
       ].map((source) => ({
         source,
         headers: [
-          { key: "Referrer-Policy", value: "no-referrer" },
+          {
+            key: "Referrer-Policy",
+            value: source === "/p/:path*" ? "same-origin" : "no-referrer",
+          },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Cache-Control", value: "private, no-store" },
         ],
