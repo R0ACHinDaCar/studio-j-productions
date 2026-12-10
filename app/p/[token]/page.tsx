@@ -2,7 +2,6 @@ import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
 import { Icon } from "@/components/Icon";
 import { webLink } from "@/lib/studio";
-import { lock } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Private project",
@@ -21,12 +20,15 @@ export const metadata = {
 };
 export default async function GuestProject({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ notice?: string }>;
 }) {
   const { token } = await params,
     project = await sharedProject(token);
-  if (!project) return <PasswordGate token={token} />;
+  if (!project)
+    return <PasswordGate token={token} notice={(await searchParams).notice} />;
   const files = webLink(project.files),
     invoice = webLink(project.invoice);
   return (
@@ -36,7 +38,8 @@ export default async function GuestProject({
           <p className="label">Private project</p>
           <h1>{project.title}</h1>
         </div>
-        <form action={lock.bind(null, token)}>
+        <form method="post" action={"/p/" + token + "/access"}>
+          <input type="hidden" name="operation" value="lock" />
           <button className="quiet-button">Lock project</button>
         </form>
       </header>

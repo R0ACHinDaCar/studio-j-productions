@@ -1,16 +1,30 @@
 "use client";
-import { useActionState, useState } from "react";
-import { unlock } from "@/app/p/[token]/actions";
-export function PasswordGate({ token }: { token: string }) {
-  const [state, action, busy] = useActionState(unlock.bind(null, token), {}),
-    [visible, setVisible] = useState(false);
+import { useState } from "react";
+const errors: Record<string, string> = {
+  denied: "Check the link and project password with Jake.",
+  limited: "Too many attempts. Please try again in ten minutes.",
+  unavailable: "The project is temporarily unavailable. Try again shortly.",
+};
+export function PasswordGate({
+  token,
+  notice,
+}: {
+  token: string;
+  notice?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  const error = notice && Object.hasOwn(errors, notice) ? errors[notice] : "";
   return (
     <main id="main" className="auth-main">
       <section className="auth-box">
         <p className="label">Private project</p>
         <h1>Open your project.</h1>
         <p>Enter the project password Jake shared with you.</p>
-        <form className="form-stack" action={action}>
+        <form
+          className="form-stack"
+          action={"/p/" + encodeURIComponent(token) + "/access"}
+          method="post"
+        >
           <label className="field">
             Project password
             <span className="password-wrap">
@@ -29,14 +43,12 @@ export function PasswordGate({ token }: { token: string }) {
               </button>
             </span>
           </label>
-          {state.error && (
+          {error && (
             <p className="form-error" role="alert">
-              {state.error}
+              {error}
             </p>
           )}
-          <button className="auth-submit" disabled={busy}>
-            {busy ? "Opening…" : "View project"}
-          </button>
+          <button className="auth-submit">View project</button>
         </form>
       </section>
     </main>
