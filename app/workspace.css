@@ -1,0 +1,583 @@
+.auth-main {
+  min-height: calc(100svh - 4.65rem);
+  display: grid;
+  place-items: center;
+  padding: 3rem 1.4rem 5rem;
+}
+.auth-box {
+  width: min(100%, 26.25rem);
+  text-align: center;
+}
+.auth-box h1 {
+  font:
+    400 clamp(2rem, 4vw, 2.75rem)/1.18 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin: 0.85rem 0 0.7rem;
+}
+.auth-box > p:not(.label) {
+  color: var(--muted);
+  font-size: 1rem;
+  margin: 0 auto 2.15rem;
+  max-width: 26rem;
+}
+.form-stack {
+  display: grid;
+  gap: 1.15rem;
+}
+.field {
+  display: block;
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-weight: 570;
+}
+.field input:not([type="checkbox"]),
+.field select,
+.field textarea {
+  display: block;
+  margin-top: 0.47rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c6c7bc;
+  border-radius: 8px;
+  padding: 0.8rem 0.9rem;
+  min-height: 46px;
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.field textarea {
+  resize: vertical;
+}
+.field select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23585b50' stroke-width='1.6'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 0.9rem center;
+  background-size: 1rem;
+  background-repeat: no-repeat;
+}
+.field small,
+.optional,
+.fine {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.field small {
+  display: block;
+  margin-top: 0.35rem;
+}
+.optional {
+  margin-left: 0.3rem;
+}
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: 2px solid #737d62;
+  outline-offset: 1px;
+}
+.password-wrap {
+  display: block;
+  position: relative;
+}
+.password-wrap input {
+  padding-right: 4rem !important;
+}
+.password-wrap button {
+  position: absolute;
+  top: 0;
+  right: 0.22rem;
+  bottom: 0;
+  padding: 0 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 550;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.auth-box .field input {
+  border-radius: 2px;
+}
+.auth-submit {
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  padding: 1rem 1.3rem;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  margin-top: 0.45rem;
+  font-weight: 560;
+}
+.auth-submit:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.auth-help {
+  margin-top: 1.4rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.auth-help p {
+  margin-top: 0.65rem;
+}
+.form-error {
+  color: var(--error);
+  font-size: 0.93rem;
+  text-align: left;
+}
+.booking {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.18fr);
+  gap: clamp(2.5rem, 8vw, 8rem);
+  padding-block: clamp(3rem, 6.7vw, 6.8rem);
+  align-items: start;
+}
+.booking h1 {
+  font-size: clamp(3.2rem, 6vw, 6rem);
+  margin: 1rem 0 1.4rem;
+}
+.booking .lead {
+  margin-bottom: 1.3rem;
+  max-width: 27rem;
+}
+.form-panel,
+.workspace-card,
+.project-overview {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.form-panel {
+  padding: clamp(1.35rem, 3.2vw, 3rem);
+}
+.form-primary {
+  justify-self: start;
+}
+.two-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.two-fields > * {
+  min-width: 0;
+}
+.extra-fields {
+  border-block: 1px solid var(--line);
+  padding: 1rem 0;
+}
+.extra-fields summary,
+.kit summary {
+  font-weight: 550;
+}
+.extra-fields > .form-stack {
+  margin-top: 1rem;
+}
+.checklist {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.checklist legend {
+  font-weight: 550;
+  font-size: 0.9rem;
+  margin-bottom: 0.65rem;
+}
+.checklist label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-right: 1rem;
+  padding-block: 0.25rem;
+  font-size: 0.94rem;
+}
+.checklist input {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+}
+.success-panel {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+}
+.success-panel h2 {
+  font-size: 2.25rem;
+}
+.success-icon {
+  border-radius: 50%;
+  padding: 0.7rem;
+  display: grid;
+  place-items: center;
+  background: #e2e8d7;
+}
+.workspace {
+  max-width: 73rem;
+  padding-block: clamp(2.65rem, 5.5vw, 5.7rem);
+}
+.workspace-heading,
+.card-title,
+.button-row,
+.compose-actions,
+.project-title,
+.admin-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.workspace-heading {
+  margin-bottom: 2rem;
+}
+.workspace-heading h1 {
+  font-size: clamp(2.6rem, 5.5vw, 5rem);
+  margin-top: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.quiet-button {
+  padding: 0.45rem 0.05rem;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: #a9ac9f;
+  text-underline-offset: 0.3em;
+  font-size: 0.9rem;
+  font-weight: 540;
+}
+.quiet-button:hover {
+  color: var(--accent);
+}
+.workspace-card {
+  padding: clamp(1.25rem, 2.5vw, 2.1rem);
+}
+.workspace-card h2 {
+  font-size: clamp(1.6rem, 2.8vw, 2.3rem);
+}
+.workspace-card h3 {
+  font-size: 1.4rem;
+}
+.workspace-card h3 + .muted,
+.workspace-card h2 + .muted {
+  margin-top: 0.68rem;
+}
+.muted {
+  color: var(--muted);
+}
+.empty-state {
+  display: grid;
+  gap: 0.85rem;
+  justify-items: start;
+  padding: clamp(2rem, 5vw, 4rem);
+}
+.empty-state > svg {
+  color: var(--accent);
+}
+.switcher {
+  margin-bottom: 1.05rem;
+  max-width: 25rem;
+}
+.project-overview {
+  display: flex;
+  overflow: hidden;
+}
+.project-cover {
+  width: 21%;
+  object-fit: cover;
+  max-height: 20rem;
+}
+.overview-body {
+  flex: 1;
+  min-width: 0;
+  padding: clamp(1.4rem, 3vw, 3rem);
+}
+.project-title {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 0.65rem 0 0.5rem;
+}
+.project-title h2 {
+  font-size: clamp(1.9rem, 3vw, 3rem);
+}
+.project-title h2,
+.thread p,
+.admin-project p,
+.workspace-card h2,
+.lead-details {
+  overflow-wrap: anywhere;
+}
+.status-chip {
+  display: inline-block;
+  border-radius: 99px;
+  color: #39432e;
+  background: #e8ecdf;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.2;
+  padding: 0.4rem 0.68rem;
+}
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.next-step strong {
+  font-size: 0.95rem;
+}
+.client-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.3fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+.resource-link {
+  margin-top: 0.8rem;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 510;
+}
+.resource-link:hover {
+  background: var(--sand);
+}
+.thread ol {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.thread li {
+  border-top: 1px solid var(--line);
+  padding: 0.8rem 0;
+}
+.thread li > div {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  font-size: 0.86rem;
+}
+.thread time {
+  color: var(--muted);
+}
+.thread li p {
+  margin-top: 0.3rem;
+  white-space: pre-wrap;
+}
+.thread form {
+  margin-top: 1.2rem;
+}
+.compose-actions {
+  margin-top: 0.8rem;
+}
+.compose-actions .button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.button-row {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.card-title {
+  margin-bottom: 1rem;
+}
+.card-title .label {
+  margin-bottom: 0.35rem;
+}
+.card-title .icon-button {
+  flex-shrink: 0;
+}
+.admin-tools {
+  margin-bottom: 1.35rem;
+  flex-wrap: wrap;
+}
+.tabs {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.23rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--sand);
+}
+.tabs button {
+  border: 0;
+  background: none;
+  border-radius: 99px;
+  padding: 0.54rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 540;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #292d191c;
+}
+.invite-panel {
+  margin: 1rem 0 1.5rem;
+}
+.invite-panel .form-stack {
+  max-width: 45rem;
+}
+.invite-panel .button-row {
+  gap: 0.65rem;
+}
+.admin-columns {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.66fr) minmax(0, 1.55fr);
+  align-items: start;
+  gap: 1rem;
+}
+.admin-detail {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.client-buttons {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.client-buttons button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  display: grid;
+  padding: 0.65rem 0.7rem;
+  border-radius: 7px;
+  min-width: 0;
+}
+.client-buttons button[aria-pressed="true"] {
+  background: var(--sand);
+}
+.client-buttons span {
+  color: var(--muted);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+.client-buttons strong {
+  font-size: 0.98rem;
+}
+.admin-project {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+}
+.inbox {
+  margin-top: 1rem;
+}
+.inbox details,
+.inbox > button {
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  padding: 1rem 0;
+  width: 100%;
+  text-align: left;
+}
+.inbox summary strong,
+.inbox > button strong {
+  margin-right: 0.7rem;
+}
+.inbox summary span,
+.inbox > button span {
+  font-size: 0.93rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.inbox > button {
+  display: grid;
+  gap: 0.25rem;
+}
+.lead-details {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 1rem;
+  justify-items: start;
+}
+@media (max-width: 800px) {
+  .booking {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+  .booking h1 br {
+    display: none;
+  }
+  .booking h1 br::after {
+    content: " ";
+  }
+  .booking h1 em {
+    margin-left: 0.12em;
+  }
+  .admin-columns {
+    grid-template-columns: 1fr;
+  }
+  .client-buttons {
+    max-height: 15rem;
+    overflow: auto;
+  }
+}
+@media (max-width: 650px) {
+  .two-fields,
+  .client-columns {
+    grid-template-columns: 1fr;
+  }
+  .auth-main {
+    min-height: calc(100svh - 4.1rem);
+  }
+  .auth-box {
+    padding-block: 1rem;
+  }
+  .workspace-heading {
+    align-items: start;
+  }
+  .workspace-heading form {
+    flex-shrink: 0;
+  }
+  .project-overview {
+    display: block;
+  }
+  .project-cover {
+    width: 100%;
+    height: 9rem;
+  }
+  .next-step {
+    display: grid;
+  }
+  .tabs button {
+    padding: 0.5rem 0.8rem;
+  }
+}
+
+.share-panel .fine[role="status"],
+.share-panel > .form-error {
+  margin-top: 0.8rem;
+}
+.share-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.share-option input {
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+}
+.guest-project {
+  max-width: 52rem;
+}
+.guest-project .workspace-card h2 {
+  margin: 1.4rem 0 0.7rem;
+}
+.guest-description {
+  margin-top: 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

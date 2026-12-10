@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Studio J Productions
 
-## Getting Started
+The public portfolio, project inquiry form, client portal, and studio desk run on Next.js. The app uses Studio J’s existing Supabase Auth accounts and the clients, projects, messages, and leads tables. The public images and film excerpts are adapted from the studio’s own work.
 
-First, run the development server:
+## Run the site
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Use Node 22 or newer. Run `npm ci`, set the variables listed in `.env.example`, then run `npm run dev`. Run `npm run check` and `npm run build` to verify a release. Vercel runs the build on deployment.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Invite a client
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For a single job, choose **New one-off project** at `/admin`, enter the client name and project title, and set a project password. The file link is optional. Copy the project link and share its password separately. The client can open that one project without an account or email address.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To share an existing project, select it and choose **Share project**. You can include the invoice, replace the link and password, or turn access off. New visits require the project password. A successful unlock lasts up to eight hours on that browser. Changing or revoking the link invalidates existing sessions. File and invoice destinations keep their own access settings.
 
-## Learn More
+## Give a client a full workspace
 
-To learn more about Next.js, take a look at the following resources:
+1. Sign in at `/admin` and select **Invite client**. You can also open an inquiry and select **Invite this client**.
+2. Enter the name and email the client will use for future sign-ins. Select **Create invite link**.
+3. Select **Copy link** or **Open text message** and share the personal link directly with that client.
+4. The client opens the link, chooses a password, and enters their workspace. Use **Add project** to add project details, files, or an invoice before you send the link.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+A preview of the URL cannot consume it. Supabase checks the token when the client submits a password. Generate a new setup link for an expired invitation. For an existing client who forgot their password, select **Reset access** on their record.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Hosting
 
-## Deploy on Vercel
+The public domain is `www.studiojproductions.net`. The `studio-invite` and `project-access` Supabase Edge Functions deploy separately from Vercel. Their source is under `supabase/functions`. Studio operations require the owner’s confirmed Supabase identity. The service-role key stays in the functions’ environment. The web app uses the public Supabase key and existing row-level policies. The database migration under `supabase/migrations` adds the private password hashes and expiring guest sessions. Both functions verify their own access requirements, as configured in `supabase/config.toml`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The booking endpoint saves the inquiry to the studio desk before sending the studio notification using Resend. The client invitation flow works without an email delivery service.

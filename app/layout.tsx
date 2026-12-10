@@ -1,77 +1,36 @@
 import type { Metadata } from "next";
-import Navbar from "@/components/Navbar";
-import AuthRedirect from "@/components/AuthRedirect";
-import Footer from "@/components/Footer";
+import { Header, Footer } from "@/components/Chrome";
+import { origin } from "@/lib/studio";
 import "./globals.css";
-
 export const metadata: Metadata = {
-  // ── Basic
+  metadataBase: new URL(origin),
   title: {
-    default: "Studio J Productions",
+    default: "Studio J Productions | Film & photography in Atlanta",
     template: "%s | Studio J Productions",
   },
   description:
-    "Premium cinematic films that empower businesses, brands, and people alike to leave an impression. Based in Atlanta, Georgia.",
-  keywords: [
-    "videographer Atlanta",
-    "video production Atlanta",
-    "cinematic films",
-    "event videography",
-    "promotional video",
-    "sports videography",
-    "photography Atlanta",
-    "Studio J Productions",
-  ],
-
-  // ── Open Graph (Facebook, iMessage, LinkedIn previews)
+    "Independent films and photography by Jake Smith in Atlanta, Georgia. Brand films, live events, sports coverage, and portraits.",
   openGraph: {
-    title: "Studio J Productions",
-    description:
-      "Premium cinematic films that empower businesses, brands, and people alike to leave an impression.",
-    url: "https://www.studiojproductions.net",
+    type: "website",
     siteName: "Studio J Productions",
     images: [
       {
-        url: "https://www.studiojproductions.net/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Studio J Productions — Cinematic Films",
+        url: "/media/reel-cover.webp",
+        width: 1920,
+        height: 1080,
+        alt: "A frame from the Studio J reel",
       },
     ],
-    locale: "en_US",
-    type: "website",
   },
-
-  // ── Twitter / X card
-  twitter: {
-    card: "summary_large_image",
-    title: "Studio J Productions",
-    description:
-      "Premium cinematic films that empower businesses, brands, and people alike to leave an impression.",
-    images: ["https://www.studiojproductions.net/og-image.jpg"],
-  },
-
-  // ── Favicon
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
-  },
-
-  // ── Canonical URL
-  metadataBase: new URL("https://www.studiojproductions.net"),
+  twitter: { card: "summary_large_image", images: ["/media/reel-cover.webp"] },
 };
-
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body>
-        <Navbar />
-        <AuthRedirect />
+        <Header />
         {children}
         <Footer />
       </body>

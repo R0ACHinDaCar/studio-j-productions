@@ -1,0 +1,5 @@
+[functions.studio-invite]
+verify_jwt = false
+
+[functions.project-access]
+verify_jwt = false

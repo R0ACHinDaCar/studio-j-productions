@@ -1,0 +1,148 @@
+export const studioEmail = "sjake7082@gmail.com";
+export const origin = "https://www.studiojproductions.net";
+export const statuses = [
+  "Inquiry",
+  "Filming",
+  "Editing",
+  "Review",
+  "Delivered",
+  "Delivered / Paid",
+] as const;
+
+export const films = [
+  {
+    id: "battle-bots",
+    title: "Battle Bots",
+    category: "Brand film",
+    alt: "The orange cutting disc and motor of a combat robot",
+    description:
+      "A close look at the moving parts of a combat robot, cut for a promotional film.",
+    full: "https://ug.link/endeavor/filemgr/share-download/?id=e9fcd40de8f24a93b57cba82b49cd565",
+  },
+  {
+    id: "frc-georgia",
+    title: "FRC Georgia State Recap",
+    category: "Event film",
+    alt: "A robot collecting yellow game pieces at the FRC Georgia competition",
+    description:
+      "A recap of the Georgia state robotics competition, from the field to the teams behind the machines.",
+    full: "https://ug.link/endeavor/filemgr/share-download/?id=99fa82b9fc0340b6abbba59db670beb9",
+  },
+  {
+    id: "commercial-air",
+    title: "Commercial Air Systems",
+    category: "Brand film",
+    alt: "A Commercial Air Systems crew guiding a crane-lifted HVAC unit",
+    description:
+      "A field crew guides an HVAC unit into place in this on-location film for Commercial Air Systems.",
+    full: "https://ug.link/endeavor/filemgr/share-download/?id=06683b38119b48238d4cf956b0c6a41e",
+  },
+] as const;
+
+export const services = [
+  {
+    id: "events",
+    name: "Events",
+    description: "The room, the crowd, and the moments between them.",
+    details:
+      "Coverage for conferences, private celebrations, and live performances.",
+    image: "frc-georgia.webp",
+  },
+  {
+    id: "promotional-content",
+    name: "Promotional Content",
+    description: "Brand and product films with a clear point of view.",
+    details:
+      "Brand films, product showcases, launch campaigns, and social edits.",
+    image: "battle-bots.webp",
+  },
+  {
+    id: "photography",
+    name: "Photography",
+    description: "Still images for the people and products behind a brand.",
+    details:
+      "Portraits, product photography, event stills, and commercial imagery.",
+    image: "commercial-air.webp",
+  },
+  {
+    id: "sports",
+    name: "Sports",
+    description:
+      "The anticipation before the play and the energy that follows.",
+    details:
+      "Game coverage, highlight reels, athlete profiles, and team films.",
+    image: "reel-cover.webp",
+  },
+] as const;
+export const formats = ["Horizontal", "Vertical", "Not sure yet"];
+export const upgrades = [
+  "GoPro Coverage",
+  "Expedited Editing",
+  "Photos & Video",
+  "Interviews",
+  "Full Day of Filming",
+];
+
+export type Client = { id: string; name: string; email: string };
+export type Project = {
+  id: string;
+  client_id: string;
+  title: string;
+  status: string;
+  description: string | null;
+  nas_link: string | null;
+  invoice_link: string | null;
+  thumbnail_url: string | null;
+};
+export type Note = {
+  id: string;
+  project_id: string;
+  sender: string;
+  content: string;
+  created_at: string;
+};
+export type Lead = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  service: string;
+  location: string;
+  date: string | null;
+  budget: string | null;
+  details: string | null;
+  created_at: string;
+};
+export type Result = { error?: string; ok?: boolean };
+
+export function webLink(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function nextStep(status: string, files: boolean) {
+  switch (status) {
+    case "Inquiry":
+      return "Share your shoot details with Jake below.";
+    case "Filming":
+      return "Filming is underway. You can send Jake a note about the shoot.";
+    case "Editing":
+      return "Jake is working on your edit. Review links will appear here when ready.";
+    case "Review":
+      return files
+        ? "Watch the cut, then leave your feedback below."
+        : "Your project is in review. Jake will share the cut here.";
+    case "Delivered":
+    case "Delivered / Paid":
+      return files
+        ? "Your final files are ready to open."
+        : "Your project is complete. Contact Jake below for delivery details.";
+    default:
+      return "Find project updates and contact Jake here.";
+  }
+}

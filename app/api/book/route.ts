@@ -1,101 +1,102 @@
-import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { Resend } from "resend";
+import { services, formats, upgrades } from "@/lib/studio";
 
-
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
-
-const resend = new Resend(process.env.RESEND_API_KEY!);
+const clean = (value: unknown, limit: number) =>
+  typeof value === "string" ? value.trim().slice(0, limit) : "";
+const validId =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const fail = (error: string, status: number) =>
+  Response.json({ error }, { status });
 
 export async function POST(req: Request) {
+  if (Number(req.headers.get("content-length")) > 24_000)
+    return fail("Your inquiry is too long.", 413);
+  let body;
   try {
-    const body = await req.json();
-    const { name, email, phone, service, location, date, format, upgrades, details } = body;
-
-    // Validate required fields
-    if (!name || !email || !service || !location) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    }
-
-    // Save to Supabase
-    const { error: dbError } = await supabase.from("leads").insert([{
-      name, email, phone, service, location, date,
-      budget: [format ? `Format: ${format}` : "", Array.isArray(upgrades) ? upgrades.join(", ") : upgrades].filter(Boolean).join(" | "),
-      details,
-    }]);
-
-    if (dbError) {
-      console.error("Supabase error:", dbError);
-      return NextResponse.json({ error: "Database error" }, { status: 500 });
-    }
-
-    // Send notification email to Jake
-    await resend.emails.send({
-      from: "Studio J Productions <noreply@studiojproductions.net>",
-      to: process.env.NOTIFICATION_EMAIL!,
-      subject: `New Inquiry — ${service} from ${name}`,
-      html: `
-        <!DOCTYPE html>
-        <html>
-        <body style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #111111; margin: 0; padding: 40px 24px;">
-          <table width="100%" cellpadding="0" cellspacing="0" border="0">
-            <tr>
-              <td align="center">
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 520px; background: #F8F6F2; border-radius: 4px; overflow: hidden;">
-
-                  <tr>
-                    <td style="background: #111111; padding: 32px 40px;">
-                      <img src="https://www.studiojproductions.net/logo-white.png" alt="Studio J Productions" width="110" style="display:block;" />
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td style="padding: 40px 40px 16px;">
-                      <p style="margin: 0 0 8px; font-size: 11px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(17,17,17,0.4);">New Project Inquiry</p>
-                      <h1 style="margin: 0 0 32px; font-family: Georgia, serif; font-size: 28px; font-weight: 400; color: #111111;">${name} wants to book a ${service} shoot.</h1>
-
-                      <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                        ${[
-                          ["Service", service],
-                          ["Format", format || "Not specified"],
-                          ["Location", location],
-                          ["Date", date || "Not specified"],
-                          ["Add-ons", Array.isArray(upgrades) && upgrades.length > 0 ? upgrades.join(", ") : "None selected"],
-                          ["Email", email],
-                          ["Phone", phone || "Not provided"],
-                          ["Details", details || "None"],
-                        ].map(([label, value]) => `
-                          <tr>
-                            <td style="padding: 10px 0; border-bottom: 1px solid rgba(17,17,17,0.08); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(17,17,17,0.4); width: 120px;">${label}</td>
-                            <td style="padding: 10px 0; border-bottom: 1px solid rgba(17,17,17,0.08); font-size: 14px; color: #111111;">${value}</td>
-                          </tr>
-                        `).join("")}
-                      </table>
-                    </td>
-                  </tr>
-
-                  <tr>
-                    <td style="padding: 24px 40px 40px;">
-                      <a href="mailto:${email}" style="display: inline-block; padding: 14px 28px; background: #111111; color: #F8F6F2; font-family: 'Helvetica Neue', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; border-radius: 2px;">Reply to ${name.split(" ")[0]} →</a>
-                    </td>
-                  </tr>
-
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
-        </html>
-      `,
-    });
-
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error("Booking API error:", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+    const raw = await req.text();
+    if (raw.length > 24_000) return fail("Your inquiry is too long.", 413);
+    body = JSON.parse(raw);
+  } catch {
+    return fail("Please check the form and try again.", 400);
   }
+  if (!body || typeof body !== "object")
+    return fail("Please check the form and try again.", 400);
+  if (body.website) return Response.json({ success: true });
+  const name = clean(body.name, 120),
+    email = clean(body.email, 254).toLowerCase();
+  const service = clean(body.service, 80),
+    location = clean(body.location, 250);
+  if (
+    !name ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !location ||
+    !services.some((s) => s.name === service)
+  )
+    return fail("Enter your name, email, service, and shoot location.", 400);
+  const format = formats.includes(body.format) ? body.format : "";
+  const extras = Array.isArray(body.upgrades)
+    ? upgrades.filter((u) => body.upgrades.includes(u))
+    : [];
+  const id =
+    typeof body.id === "string" && validId.test(body.id)
+      ? body.id
+      : crypto.randomUUID();
+  const lead = {
+    id,
+    name,
+    email,
+    service,
+    location,
+    phone: clean(body.phone, 60) || null,
+    date: clean(body.date, 40) || null,
+    details: clean(body.details, 4500) || null,
+    budget:
+      [format && "Format: " + format, ...extras].filter(Boolean).join(" | ") ||
+      null,
+  };
+  const db = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false } },
+  );
+  const { error } = await db.from("leads").insert(lead);
+  if (error?.code === "23505") return Response.json({ success: true });
+  if (error)
+    return fail("Your inquiry couldn’t be saved. Please try again.", 503);
+  if (process.env.RESEND_API_KEY && process.env.NOTIFICATION_EMAIL) {
+    try {
+      const sent = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        signal: AbortSignal.timeout(7000),
+        headers: {
+          Authorization: "Bearer " + process.env.RESEND_API_KEY,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "studio-inquiry-" + id,
+        },
+        body: JSON.stringify({
+          from: "Studio J Productions <noreply@studiojproductions.net>",
+          to: [process.env.NOTIFICATION_EMAIL],
+          reply_to: email,
+          subject: "New Studio J inquiry · " + service,
+          text: [
+            name,
+            email,
+            lead.phone,
+            service,
+            location,
+            lead.date,
+            lead.budget,
+            lead.details,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        }),
+      });
+      if (!sent.ok)
+        console.warn("Booking notification unavailable", sent.status);
+    } catch {
+      console.warn("Booking notification timed out");
+    }
+  }
+  return Response.json({ success: true });
 }
