@@ -1,8 +1,10 @@
+import { ProofPanel } from "@/components/ProofPanel";
 import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
 import { Icon } from "@/components/Icon";
 import { ProjectBalance } from "@/components/ProjectBalance";
 import { InvoiceResource } from "@/components/InvoiceResource";
+import { formatDate } from "@/lib/project-dates";
 import { webLink } from "@/lib/studio";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -49,6 +51,14 @@ export default async function GuestProject({
       </header>
       <section className="workspace-card">
         <span className="status-chip">{project.status}</span>
+        {project.completionDate && (
+          <p className="completion-date">
+            Projected completion ·{" "}
+            <time dateTime={project.completionDate}>
+              {formatDate(project.completionDate)}
+            </time>
+          </p>
+        )}
         {project.description && (
           <p className="guest-description">{project.description}</p>
         )}
@@ -72,8 +82,13 @@ export default async function GuestProject({
         {project.amountDueCents != null && (
           <ProjectBalance cents={project.amountDueCents} />
         )}
-        <InvoiceResource href={invoice} paid={project.invoicePaid} />
+        <InvoiceResource
+          href={invoice}
+          paid={project.invoicePaid}
+          paidOn={project.paidOn}
+        />
       </section>
+      <ProofPanel key={token} guestToken={token} />
     </main>
   );
 }

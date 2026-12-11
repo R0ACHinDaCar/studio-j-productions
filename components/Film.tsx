@@ -159,6 +159,7 @@ export function Film({
   poster,
   full,
   mediaLabel = "Studio reel",
+  mediaDetail = "No dialogue",
   hoverPreview = false,
   initialAspect,
   ...viewer
@@ -167,6 +168,7 @@ export function Film({
   poster: string;
   full?: string;
   mediaLabel?: string;
+  mediaDetail?: string;
   hoverPreview?: boolean;
   initialAspect?: number;
 }) {
@@ -192,7 +194,9 @@ export function Film({
             }}
           />
           <div className="dialog-foot">
-            <span>{mediaLabel} · No dialogue</span>
+            <span>
+              {mediaLabel} · {mediaDetail}
+            </span>
             {full && (
               <a href={full} target="_blank" rel="noopener noreferrer">
                 View full project

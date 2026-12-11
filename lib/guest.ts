@@ -9,6 +9,8 @@ export type SharedProject = {
   hasInvoiceFile: boolean;
   amountDueCents: number | null;
   invoicePaid: boolean;
+  paidOn: string | null;
+  completionDate: string | null;
 };
 export const validShare = (token: string) => /^[a-f0-9]{48}$/.test(token);
 export const guestCookie = (token: string) => "sj-view-" + token;

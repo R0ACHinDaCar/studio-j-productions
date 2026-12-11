@@ -11,13 +11,14 @@ export const metadata = {
 export default async function Book({
   searchParams,
 }: {
-  searchParams: Promise<{ service?: string }>;
+  searchParams: Promise<{ service?: string; occasion?: string }>;
 }) {
-  const service = (await searchParams).service;
+  const { service, occasion } = await searchParams;
   return (
     <main id="main" className="brief-page wrap">
       <Inquiry
         initialService={services.find((s) => s.name === service)?.name ?? ""}
+        initialWedding={service === "Events" && occasion === "wedding"}
       />
     </main>
   );

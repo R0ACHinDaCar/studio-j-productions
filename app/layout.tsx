@@ -3,6 +3,7 @@ import { Header, Footer } from "@/components/Chrome";
 import { origin } from "@/lib/studio";
 import "./globals.css";
 import "./motion.css";
+import "@/components/proof.css";
 import { RouteMotion } from "@/components/RouteMotion";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),

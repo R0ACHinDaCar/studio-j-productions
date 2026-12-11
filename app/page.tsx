@@ -1,8 +1,11 @@
 import Link from "@/components/RouteMotion";
-import { Portfolio, ContactBand } from "@/components/Portfolio";
+import { ContactBand } from "@/components/Portfolio";
+import { Film } from "@/components/Film";
+import { Icon } from "@/components/Icon";
 import { Reel } from "@/components/Reel";
 import "./cinema.css";
 import "./studio-portrait.css";
+import "./featured-wedding.css";
 import { LegacyLanding } from "@/components/LegacyLanding";
 import { services } from "@/lib/studio";
 
@@ -21,16 +24,63 @@ export default function Home() {
         </h1>
       </section>
       <Reel />
-      <section className="wrap section-space" id="selected-work">
-        <div className="section-head">
-          <h2>
-            Selected work<span className="end-dot">.</span>
+      <section
+        className="wrap section-space wedding-feature"
+        id="selected-work"
+        aria-labelledby="featured-wedding-title"
+      >
+        <Film
+          title="Eli & Maddie Smith"
+          source="/media/smith-wedding-film.mp4"
+          poster="/media/smith-wedding-feature.webp"
+          className="film-launch wedding-film"
+          label="Watch Eli and Maddie Smith’s wedding film"
+          initialAspect={16 / 9}
+          mediaLabel="Wedding film"
+          mediaDetail="26 seconds"
+          hoverPreview
+        >
+          <span className="film-image">
+            <img
+              src="/media/smith-wedding-feature.webp"
+              width="1560"
+              height="878"
+              alt="Eli and Maddie kissing in the field as the sun sets behind them"
+              loading="lazy"
+            />
+          </span>
+          <span className="wedding-watch">
+            <Icon name="play" size={14} />
+            Watch the film
+          </span>
+        </Film>
+        <div className="wedding-story">
+          <p className="label">Featured wedding film</p>
+          <h2 id="featured-wedding-title">
+            Eli &amp; <em>Maddie</em> Smith<span className="end-dot">.</span>
           </h2>
-          <Link className="text-link" href="/work">
-            All work
-          </Link>
+          <p>
+            Eli and Maddie wanted their wedding film to feel vintage. The venue
+            gave me beautiful light to work with, from the ceremony to the
+            bubbles that followed them out to the car.
+          </p>
+          <p>
+            I built a rig around a rented lens for a softer background, added a
+            gold diffusion filter, and used a matte box to control the light. I
+            finished the vintage look in the edit.
+          </p>
+          <div className="wedding-links">
+            <Link
+              className="text-link"
+              href="/book?service=Events&occasion=wedding"
+            >
+              Plan a wedding film
+            </Link>
+            <Link className="text-link" href="/work">
+              Explore all work
+            </Link>
+          </div>
         </div>
-        <Portfolio />
       </section>
       <section className="service-strip">
         <div className="wrap service-split">

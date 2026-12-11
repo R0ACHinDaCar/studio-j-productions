@@ -1,9 +1,11 @@
 "use client";
+import { ProofPanel } from "./ProofPanel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
 import { ProjectBalance } from "./ProjectBalance";
+import { formatDate } from "@/lib/project-dates";
 import { InvoiceResource } from "./InvoiceResource";
 import {
   type Client,
@@ -153,6 +155,14 @@ export function Workspace({
                 <h2>{project.title}</h2>
                 <span className="status-chip">{project.status}</span>
               </div>
+              {project.completion_date && (
+                <p className="completion-date">
+                  Projected completion ·{" "}
+                  <time dateTime={project.completion_date}>
+                    {formatDate(project.completion_date)}
+                  </time>
+                </p>
+              )}
               {project.description && <p>{project.description}</p>}
               <div className="next-step">
                 <strong>Next step</strong>
@@ -160,6 +170,7 @@ export function Workspace({
               </div>
             </div>
           </div>
+          <ProofPanel key={project.id} projectId={project.id} />
           <div className="client-columns">
             <section className="workspace-card resources">
               <h3>Files & invoice</h3>
@@ -174,13 +185,30 @@ export function Workspace({
                   <Icon name="file" /> Open project files
                 </a>
               )}
-              <InvoiceResource href={invoice} paid={project.invoice_paid} />
-              {!files && !invoice && !project.invoice_paid && (
-                <p className="muted">
-                  Your review links, final files, and invoice will appear here
-                  as Jake shares them.
-                </p>
+              {webLink(project.collection_url) && (
+                <a
+                  className="resource-link"
+                  href={webLink(project.collection_url)!}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Icon name="file" /> Upload requested files
+                </a>
               )}
+              <InvoiceResource
+                href={invoice}
+                paid={project.invoice_paid}
+                paidOn={project.paid_on}
+              />
+              {!files &&
+                !project.collection_url &&
+                !invoice &&
+                !project.invoice_paid && (
+                  <p className="muted">
+                    Your review links, final files, and invoice will appear here
+                    as Jake shares them.
+                  </p>
+                )}
             </section>
             <Thread
               key={project.id}

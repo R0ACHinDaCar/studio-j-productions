@@ -493,3 +493,66 @@
     animation: none;
   }
 }
+
+.brief-subjects + .brief-options {
+  margin-top: 1rem;
+}
+.brief-direction {
+  margin-top: 1.3rem;
+}
+.brief-direction .brief-options {
+  margin-top: 0.8rem;
+}
+.estimate-options {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.estimate-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line, #d7d5cb);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.estimate-option:has(input:checked) {
+  border-color: #464c41;
+  background: #efeee6;
+}
+.estimate-option:focus-within {
+  outline: 2px solid #464c41;
+  outline-offset: 2px;
+}
+.estimate-option input {
+  accent-color: #363e34;
+  margin: 0.28rem 0 0;
+}
+.estimate-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+}
+.estimate-head b {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.estimate-option small {
+  display: block;
+  margin-top: 0.3rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.estimate-note {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-top: 1rem;
+}

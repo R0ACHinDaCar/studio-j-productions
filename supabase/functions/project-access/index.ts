@@ -25,7 +25,11 @@ Deno.serve(async (request) => {
     const input = JSON.parse(raw);
     if (!input || typeof input !== "object")
       return reply(400, { error: "Invalid request." });
-    if (["unlock", "read", "invoice", "lock"].includes(input.action)) {
+    if (
+      ["unlock", "read", "invoice", "lock", "proof", "proof-note"].includes(
+        input.action,
+      )
+    ) {
       if (
         typeof input.token !== "string" ||
         !/^[a-f0-9]{48}$/.test(input.token)
@@ -57,6 +61,48 @@ Deno.serve(async (request) => {
       )
         return reply(403, { error: "Access denied." });
       const session = { p_token: input.token, p_session: input.session };
+      if (input.action === "proof" || input.action === "proof-note") {
+        const adding = input.action === "proof-note";
+        const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+        if (
+          adding &&
+          (!uuid.test(input.version) ||
+            !uuid.test(input.id) ||
+            !Number.isInteger(input.atMs) ||
+            typeof input.body !== "string" ||
+            !input.body.trim() ||
+            input.body.length > 1000)
+        )
+          return reply(400, { error: "Check your note and try again." });
+        const { data, error } = await db.rpc("studio_guest_proof", {
+          ...session,
+          ...(adding
+            ? {
+                p_version: input.version,
+                p_note_id: input.id,
+                p_at: input.atMs,
+                p_body: input.body,
+              }
+            : {}),
+        });
+        if (error)
+          return reply(503, { error: "Proof temporarily unavailable." });
+        if (!data) return reply(403, { error: "Unlock the project again." });
+        if (adding)
+          return data.saved
+            ? reply(200, { saved: true })
+            : reply(409, {
+                error: "The proof changed. Refresh it before adding your note.",
+              });
+        if (!data.proof) return reply(200, { proof: null });
+        const { path, ...proof } = data.proof;
+        const signed = await db.storage
+          .from("project-proofs")
+          .createSignedUrl(path, 1800);
+        if (!signed.data)
+          return reply(503, { error: "Proof temporarily unavailable." });
+        return reply(200, { proof: { ...proof, url: signed.data.signedUrl } });
+      }
       if (input.action === "invoice") {
         const { data: path, error } = await db.rpc(
           "studio_invoice_for_share",

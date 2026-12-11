@@ -24,7 +24,7 @@ function signedInvoiceUrl(value: unknown) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
@@ -51,7 +51,7 @@ export async function GET(
       signal: AbortSignal.timeout(12000),
     });
     if (!file.ok) return invoiceError(503);
-    return inlineInvoice(await file.blob());
+    return inlineInvoice(await file.blob(), request);
   } catch {
     return invoiceError(503);
   }

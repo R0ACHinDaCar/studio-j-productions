@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { saveProject } from "@/app/admin/actions";
 import { statuses, type Project } from "@/lib/studio";
+import { todayInStudio } from "@/lib/project-dates";
 import { amountForInput, maxInvoiceBytes } from "@/lib/invoice-input";
 export function ProjectEditor({
   clientId,
@@ -11,13 +12,14 @@ export function ProjectEditor({
 }: {
   clientId: string;
   project?: Project;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, followupId?: string) => void;
   onCancel: () => void;
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [hasReplacement, setHasReplacement] = useState(false);
   const newId = useRef("");
+  const eventId = useRef("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -26,10 +28,20 @@ export function ProjectEditor({
     const id = project?.id || newId.current;
     data.set("id", id);
     data.set("clientId", clientId);
+    eventId.current ||= crypto.randomUUID();
+    data.set("noticeId", eventId.current);
+    if (project) data.set("previousStatus", project.status);
     const invoicePdf = data.get("invoicePdf");
     if (!invoicePdf || typeof invoicePdf === "string" || !invoicePdf.name)
       data.delete("invoicePdf");
     if (project) {
+      for (const [field, original] of [
+        ["completionDate", project.completion_date],
+        ["paidOn", project.paid_on],
+      ] as const) {
+        if (data.get(field) === (original ?? "")) data.delete(field);
+        else if (data.has(field)) data.set("previous_" + field, original ?? "");
+      }
       data.set("previousInvoicePath", project.invoice_path ?? "");
       data.set("previousAmountDue", amountForInput(project.amount_due_cents));
       data.set("previousInvoicePaid", String(project.invoice_paid === true));
@@ -41,7 +53,7 @@ export function ProjectEditor({
     try {
       const r = await saveProject(data, Boolean(project));
       if (r.error) setError(r.error);
-      else onSaved(id);
+      else onSaved(id, r.followupId);
     } catch {
       setError("We couldn’t save this project. Please try again.");
     }
@@ -70,6 +82,14 @@ export function ProjectEditor({
           </select>
         </label>
       </div>
+      <label className="field">
+        Projected completion
+        <input
+          type="date"
+          name="completionDate"
+          defaultValue={project?.completion_date ?? ""}
+        />
+      </label>
       <label className="field">
         Description
         <textarea
@@ -101,6 +121,17 @@ export function ProjectEditor({
       </div>
       <div className="form-stack" role="group" aria-label="Billing">
         <h4>Billing</h4>
+        {project?.invoice_paid && (
+          <label className="field">
+            Paid on
+            <input
+              type="date"
+              name="paidOn"
+              max={todayInStudio()}
+              defaultValue={project.paid_on ?? ""}
+            />
+          </label>
+        )}
         <label className="field">
           Amount due (USD)
           <input

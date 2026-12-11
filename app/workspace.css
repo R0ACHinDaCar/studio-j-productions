@@ -608,3 +608,18 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.completion-date,
+.invoice-date {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.invoice-resource .resource-link {
+  flex-wrap: wrap;
+}
+.invoice-download {
+  display: inline-block;
+  margin: 0.55rem 0 0.25rem;
+  font-size: 0.84rem;
+  text-underline-offset: 0.2em;
+}

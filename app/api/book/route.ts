@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { services, formats, upgrades } from "@/lib/studio";
+import { projectEstimate, estimateSummary } from "@/lib/estimate";
 
 const clean = (value: unknown, limit: number) =>
   typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
   const extras = Array.isArray(body.upgrades)
     ? upgrades.filter((u) => body.upgrades.includes(u))
     : [];
+  const estimate = projectEstimate(service, body.estimate);
+  if (body.estimate !== undefined && !estimate)
+    return fail("Check the coverage and package in your estimate.", 400);
   const id =
     typeof body.id === "string" && validId.test(body.id)
       ? body.id
@@ -51,8 +55,13 @@ export async function POST(req: Request) {
     date: clean(body.date, 40) || null,
     details: clean(body.details, 4500) || null,
     budget:
-      [format && "Format: " + format, ...extras].filter(Boolean).join(" | ") ||
-      null,
+      [
+        estimate && "Planning estimate: " + estimateSummary(estimate),
+        format && "Format: " + format,
+        ...extras,
+      ]
+        .filter(Boolean)
+        .join(" | ") || null,
   };
   const db = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

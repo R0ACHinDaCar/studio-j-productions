@@ -1,0 +1,53 @@
+.wedding-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5.8rem);
+}
+.wedding-film {
+  position: relative;
+  isolation: isolate;
+}
+.wedding-film .film-image {
+  aspect-ratio: 1.48;
+}
+.wedding-watch {
+  grid-area: 1 / 1;
+  place-self: end start;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: clamp(0.85rem, 2vw, 1.6rem);
+  border-radius: 100px;
+  padding: 0.65rem 1rem;
+  color: var(--ink);
+  background: var(--paper, #faf8f3);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.wedding-story h2 {
+  line-height: 1.04;
+  margin: 0.65rem 0 1.15rem;
+}
+.wedding-story > p:not(.label) {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0.7rem 0;
+}
+.wedding-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 1.5rem;
+  margin-top: 1.5rem;
+}
+@media (max-width: 760px) {
+  .wedding-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+  }
+  .wedding-film .film-image {
+    aspect-ratio: 16 / 10;
+  }
+}

@@ -8,7 +8,7 @@ import {
 } from "@/lib/invoice-response";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { db } = await member();
@@ -25,5 +25,5 @@ export async function GET(
     return invoiceError(404);
 
   const file = await db.storage.from(invoiceBucket).download(path);
-  return file.data ? inlineInvoice(file.data) : invoiceError(503);
+  return file.data ? inlineInvoice(file.data, request) : invoiceError(503);
 }

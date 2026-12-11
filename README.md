@@ -23,9 +23,19 @@ A preview of the URL cannot consume it. Supabase checks the token when the clien
 
 ## Project invoices
 
-In **Projects**, open **Edit project** to upload an invoice PDF (up to 3 MiB) and enter the amount due in USD. Clients can open the PDF in their personal studio. A saved amount of zero displays as $0.00. Existing invoice links also work, and an uploaded PDF takes priority.
+In **Projects**, open **Edit project** to upload an invoice PDF (up to 3 MiB) and enter the amount due in USD. Clients can view or download the PDF in their personal studio. A saved amount of zero displays as $0.00. Existing invoice links also work, and an uploaded PDF takes priority.
 
-When a payment arrives, select the project and choose **Mark as paid**. This sets its balance to $0.00 and shows **Paid** beside the invoice. Entering a new amount due reopens billing for that project. Password-protected links show payment status when invoice sharing is enabled.
+When a payment arrives, select the project and choose **Mark as paid**. This sets its balance to $0.00 and shows **Paid** beside the invoice. The desk records the payment date in Eastern time. Use **Edit project → Paid on** to correct a date or supply the date of an older payment. Entering a new positive amount reopens billing for that project. Password-protected links show payment status when invoice sharing is enabled.
+
+## Deadlines and client updates
+
+Set **Projected completion** in the project editor. Open projects with dates appear first in deadline order. Delivered projects appear last. The calendar marks each date with a deadline. **Total outstanding** includes balances on delivered projects.
+
+Adding a project to an account, changing its status, or choosing **Request files** prepares a client email. The follow-up dialog shows the email status, the client's phone number, and a message to copy into your texting app. Phone numbers can be updated under **Clients** and **Inquiries**. Choose the intended UGREEN collection when requesting files.
+
+## Review proofs and final files
+
+Upload a browser-playable H.264 MP4 in **Review proof**. The shorter video dimension can be up to 720 pixels and the file can be up to 50 MB. The client can watch the proof and leave a timestamped note in their studio or on their unlocked project link. Replacing the proof preserves earlier feedback for the studio. Keep the 4K download in **Project files link**.
 
 ## Hosting
 

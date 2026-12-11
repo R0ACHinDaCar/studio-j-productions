@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 export type Recipient = {
   name: string;
   email: string;
+  phone?: string | null;
   recovery?: boolean;
   id?: string;
 };
@@ -23,7 +24,8 @@ export function InviteForm({
   const router = useRouter();
   const [url, setUrl] = useState(""),
     [name, setName] = useState(initial.name),
-    [email, setEmail] = useState(initial.email);
+    [email, setEmail] = useState(initial.email),
+    [phone, setPhone] = useState(initial.phone ?? "");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -40,6 +42,7 @@ export function InviteForm({
         email.trim(),
         Boolean(initial.recovery),
         initial.id,
+        phone,
       );
       if (result.error) setError(result.error);
       else {
@@ -57,6 +60,7 @@ export function InviteForm({
           setNotice(
             "This client already has an account. They can sign in with their existing password.",
           );
+        if (result.contactWarning) setNotice(result.contactWarning);
         if (result.clientId) onPrepared(result.clientId);
         router.refresh();
       }
@@ -125,6 +129,9 @@ export function InviteForm({
               />
             </label>
           </div>
+          {!initial.recovery && !initial.id && (
+            <label className="field">Phone (optional)<input type="tel" autoComplete="tel" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+          )}
           {error && (
             <p className="form-error" role="alert">
               {error}

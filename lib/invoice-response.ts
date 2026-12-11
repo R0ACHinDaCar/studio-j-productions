@@ -20,12 +20,16 @@ export const privateInvoiceHeaders = {
   "X-Content-Type-Options": "nosniff",
 };
 
-export function inlineInvoice(file: Blob) {
+export function inlineInvoice(file: Blob, request?: Request) {
+  const disposition =
+    request && new URL(request.url).searchParams.get("download") === "1"
+      ? "attachment"
+      : "inline";
   return new Response(file, {
     headers: {
       ...privateInvoiceHeaders,
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'inline; filename="project-invoice.pdf"',
+      "Content-Disposition": disposition + '; filename="project-invoice.pdf"',
       "Content-Length": String(file.size),
     },
   });

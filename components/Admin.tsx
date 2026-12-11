@@ -1,5 +1,6 @@
 "use client";
 
+import { ProofPanel } from "./ProofPanel";
 import {
   useActionState,
   useEffect,
@@ -23,13 +24,24 @@ import { SignOut } from "./Auth";
 import { markProjectPaid } from "@/app/admin/actions";
 import { Icon } from "./Icon";
 import { InviteForm, type Recipient } from "./InviteForm";
+import { DeskCalendar } from "./DeskCalendar";
+import { formatDate, isComplete, todayInStudio } from "@/lib/project-dates";
 import { ProjectEditor } from "./ProjectEditor";
 import { ShareProject } from "./ShareProject";
 import { Thread } from "./Thread";
+import {
+  ClientFollowup,
+  FileRequest,
+  PhoneField,
+  RequestFilesButton,
+} from "./ClientFollowup";
+import { eventLabels, type OutstandingEvent } from "@/lib/client-event";
 
 const sections = ["Projects", "Clients", "Inquiries", "Messages"] as const;
 type Section = (typeof sections)[number];
 type Tool =
+  | { kind: "followup"; id: string }
+  | { kind: "files"; project: Project }
   | { kind: "choose" }
   | { kind: "editor"; clientId: string; project?: Project }
   | { kind: "share"; project?: Project; contact?: string }
@@ -108,7 +120,7 @@ function ListRow({
   trailing,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   active?: boolean;
   onClick: () => void;
   trailing?: ReactNode;
@@ -164,6 +176,15 @@ function ProjectPayment({ project }: { project: Project }) {
         className={project.invoice_paid ? "status-chip" : "sr-only"}
       >
         {project.invoice_paid ? "Paid" : ""}
+        {project.invoice_paid && project.paid_on && (
+          <>
+            {" "}
+            ·{" "}
+            <time dateTime={project.paid_on}>
+              {formatDate(project.paid_on)}
+            </time>
+          </>
+        )}
       </span>
       {!project.invoice_paid && (
         <button className="button outline small" disabled={pending}>
@@ -180,15 +201,21 @@ function ProjectPayment({ project }: { project: Project }) {
 }
 
 export function Admin({
+  today = todayInStudio(),
   clients,
   projects,
   notes,
   leads,
+  outstanding = [],
+  studioCollection = null,
 }: {
+  today?: string;
   clients: Client[];
   projects: Project[];
   notes: Note[];
   leads: Lead[];
+  outstanding?: OutstandingEvent[];
+  studioCollection?: string | null;
 }) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("Projects");
@@ -222,6 +249,10 @@ export function Admin({
       : conversations;
   const messageOwner =
     messageProject && clientById.get(messageProject.client_id);
+  const owed = projects.reduce(
+    (sum, p) => sum + (p.invoice_paid ? 0 : (p.amount_due_cents ?? 0)),
+    0,
+  );
   const projectQuery = projectSearch.trim().toLowerCase();
   const visibleProjects = projects.filter((p) => {
     const c = clientById.get(p.client_id);
@@ -279,13 +310,14 @@ export function Admin({
     setClientSearch("");
     setSection("Clients");
   }
-  function saved(id: string, ownerId: string) {
+  function saved(id: string, ownerId: string, followupId?: string) {
     setProjectId(id);
     setClientId(ownerId);
     setProjectSearch("");
     setSection("Projects");
     setNotice("Project saved.");
-    closeTool();
+    if (followupId) setTool({ kind: "followup", id: followupId });
+    else closeTool();
     router.refresh();
   }
   function openConversation(p: Project) {
@@ -330,7 +362,12 @@ export function Admin({
       {section === "Projects" && (
         <section aria-labelledby="desk-projects">
           <div className="desk-section-head">
-            <h2 id="desk-projects">Projects</h2>
+            <div>
+              <h2 id="desk-projects">Projects</h2>
+              <p className="desk-outstanding">
+                Total outstanding <strong>{formatAmountDue(owed)}</strong>
+              </p>
+            </div>
             <button
               className="button ink small"
               onClick={() => setTool({ kind: "choose" })}
@@ -355,7 +392,49 @@ export function Admin({
                   <ListRow
                     key={p.id}
                     title={p.title}
-                    subtitle={clientById.get(p.client_id)?.name}
+                    subtitle={
+                      <>
+                        {clientById.get(p.client_id)?.name}
+                        <span className="desk-project-indicators">
+                          <span
+                            className="desk-billing-indicator"
+                            data-state={
+                              p.invoice_paid
+                                ? "paid"
+                                : p.amount_due_cents
+                                  ? "due"
+                                  : "none"
+                            }
+                          >
+                            {p.invoice_paid
+                              ? "Paid"
+                              : p.amount_due_cents
+                                ? "Unpaid"
+                                : p.amount_due_cents === 0
+                                  ? "No balance"
+                                  : "No amount set"}
+                          </span>
+                          {p.completion_date && (
+                            <span
+                              className={
+                                !isComplete(p.status) &&
+                                p.completion_date < today
+                                  ? "desk-overdue"
+                                  : undefined
+                              }
+                            >
+                              {!isComplete(p.status) &&
+                              p.completion_date < today
+                                ? "Overdue · "
+                                : ""}
+                              <time dateTime={p.completion_date}>
+                                {formatDate(p.completion_date)}
+                              </time>
+                            </span>
+                          )}
+                        </span>
+                      </>
+                    }
                     active={p.id === project?.id}
                     onClick={() => {
                       setProjectId(p.id);
@@ -373,6 +452,7 @@ export function Admin({
                   </p>
                 )}
               </div>
+              <DeskCalendar projects={projects} today={today} />
             </aside>
             <div className="desk-detail">
               {project ? (
@@ -405,6 +485,14 @@ export function Admin({
                     >
                       {project.title}
                     </h3>
+                    {project.completion_date && (
+                      <p className="completion-date">
+                        Projected completion ·{" "}
+                        <time dateTime={project.completion_date}>
+                          {formatDate(project.completion_date)}
+                        </time>
+                      </p>
+                    )}
                     {project.description && (
                       <p className="desk-description">{project.description}</p>
                     )}
@@ -427,7 +515,37 @@ export function Admin({
                       >
                         Edit project
                       </button>
+                      <RequestFilesButton
+                        key={project.id}
+                        project={project}
+                        onEdit={() => setTool({ kind: "files", project })}
+                        onDone={(id) => {
+                          setTool({ kind: "followup", id });
+                          router.refresh();
+                        }}
+                      />
                     </div>
+                    {project.collection_url && (
+                      <button
+                        className="quiet-button"
+                        onClick={() => setTool({ kind: "files", project })}
+                      >
+                        Change upload destination
+                      </button>
+                    )}
+                    {outstanding
+                      .filter((event) => event.project_id === project.id)
+                      .map((event) => (
+                        <button
+                          key={event.id}
+                          className="quiet-button"
+                          onClick={() =>
+                            setTool({ kind: "followup", id: event.id })
+                          }
+                        >
+                          {eventLabels[event.kind]} · Check email
+                        </button>
+                      ))}
                     {notice && (
                       <p role="status" className="fine">
                         {notice}
@@ -453,6 +571,7 @@ export function Admin({
                       )}
                     </div>
                   </div>
+                  <ProofPanel key={project.id} projectId={project.id} studio />
                   <div className="desk-conversation">
                     <div>
                       <h4>Project messages</h4>
@@ -542,6 +661,12 @@ export function Admin({
                     {client.email}
                   </a>
                 )}
+                <PhoneField
+                  key={client.id}
+                  kind="client"
+                  id={client.id}
+                  phone={client.phone}
+                />
                 <div className="desk-group">
                   <div className="desk-group-head">
                     <h4>Client projects</h4>
@@ -630,12 +755,12 @@ export function Admin({
                         <a href={"mailto:" + l.email}>{l.email}</a>
                       </dd>
                     </div>
-                    {l.phone && (
-                      <div>
-                        <dt>Phone</dt>
-                        <dd>{l.phone}</dd>
-                      </div>
-                    )}
+                    <div>
+                      <dt>Phone</dt>
+                      <dd>
+                        <PhoneField kind="inquiry" id={l.id} phone={l.phone} />
+                      </dd>
+                    </div>
                     {l.date && (
                       <div>
                         <dt>Shoot date</dt>
@@ -657,7 +782,11 @@ export function Admin({
                     <button
                       className="button outline small"
                       onClick={() =>
-                        startInvite({ name: l.name, email: l.email })
+                        startInvite({
+                          name: l.name,
+                          email: l.email,
+                          phone: l.phone,
+                        })
                       }
                     >
                       Invite this client
@@ -759,6 +888,8 @@ export function Admin({
         <ToolDialog
           label={
             {
+              files: "Request files",
+              followup: "Client follow-up",
               choose: "New project",
               editor:
                 tool.kind === "editor" && tool.project
@@ -770,6 +901,20 @@ export function Admin({
           }
           close={closeTool}
         >
+          {tool.kind === "followup" && (
+            <ClientFollowup key={tool.id} id={tool.id} onClose={closeTool} />
+          )}
+          {tool.kind === "files" && (
+            <FileRequest
+              project={tool.project}
+              studioCollection={studioCollection}
+              onClose={closeTool}
+              onDone={(id) => {
+                setTool({ kind: "followup", id });
+                router.refresh();
+              }}
+            />
+          )}
           {tool.kind === "choose" && (
             <div className="desk-dialog-body">
               <div className="card-title">
@@ -847,7 +992,9 @@ export function Admin({
               <ProjectEditor
                 project={tool.project}
                 clientId={tool.clientId}
-                onSaved={(id) => saved(id, tool.clientId)}
+                onSaved={(id, followupId) =>
+                  saved(id, tool.clientId, followupId)
+                }
                 onCancel={closeTool}
               />
             </>

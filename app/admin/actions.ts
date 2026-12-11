@@ -1,7 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { deliverClientEvent } from "@/lib/send-client-event";
 import { member } from "@/lib/session";
 import { statuses, webLink, type Result } from "@/lib/studio";
+import { todayInStudio, validDate } from "@/lib/project-dates";
 import { parseAmountDue, maxInvoiceBytes } from "@/lib/invoice-input";
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -11,10 +13,12 @@ export async function issueLink(
   email: string,
   recovery: boolean,
   clientId?: string,
+  phone?: string,
 ): Promise<{
   error?: string;
   path?: string;
   ready?: boolean;
+  contactWarning?: string;
   clientId?: string;
 }> {
   const { db } = await member(true);
@@ -35,13 +39,29 @@ export async function issueLink(
       !/^\/join#(invite|recovery)=[a-f0-9]{32,160}$/i.test(data.path ?? ""))
   )
     return { error: "The setup link is unavailable. Please try again." };
+  let contactWarning: string | undefined;
+  if (!recovery && phone?.trim()) {
+    const contact = await db
+      .from("clients")
+      .update({ phone: phone.trim().slice(0, 40) })
+      .eq("id", data.clientId)
+      .is("phone", null);
+    if (contact.error)
+      contactWarning =
+        "The setup link is ready. Save the phone number under Clients.";
+  }
   revalidatePath("/admin");
-  return { path: data.path, ready: !!data.ready, clientId: data.clientId };
+  return {
+    contactWarning,
+    path: data.path,
+    ready: !!data.ready,
+    clientId: data.clientId,
+  };
 }
 export async function saveProject(
   form: FormData,
   editing: boolean,
-): Promise<Result> {
+): Promise<Result & { followupId?: string }> {
   const { db } = await member(true);
   const field = (name: string, max = 250) =>
     String(form.get(name) ?? "")
@@ -55,6 +75,12 @@ export async function saveProject(
     return { error: "Enter a title, client, and project status." };
   if (!uuid.test(id) || !uuid.test(clientId))
     return { error: "Reopen the project editor and try again." };
+  const previousStatus = field("previousStatus");
+  const changeStatus = !editing || !previousStatus || previousStatus !== status;
+  const noticeId = field("noticeId");
+  if (noticeId && !uuid.test(noticeId))
+    return { error: "Reopen this editor and try again." };
+  let createNotice = Boolean(noticeId && changeStatus);
   const files = field("files", 2000),
     invoice = field("invoice", 2000),
     thumbnail = field("thumbnail", 2000);
@@ -68,6 +94,27 @@ export async function saveProject(
         "Enter a USD amount from 0 to 999,999,999.99 with up to two decimal places.",
     };
   const changeAmount = amount !== undefined && amount !== previousAmount;
+
+  const completionDate = field("completionDate");
+  const paidOn = field("paidOn");
+  if (completionDate && !validDate(completionDate))
+    return { error: "Enter a valid projected completion date." };
+  if (
+    form.has("paidOn") &&
+    (!editing || (paidOn && (!validDate(paidOn) || paidOn > todayInStudio())))
+  )
+    return { error: "Choose a payment date on or before today." };
+  if (
+    editing &&
+    ((form.has("completionDate") && !form.has("previous_completionDate")) ||
+      (form.has("paidOn") && !form.has("previous_paidOn")))
+  )
+    return { error: "Reopen the editor to update the project dates." };
+  if (form.has("paidOn") && changeAmount && amount !== 0)
+    return {
+      error:
+        "Save the new balance to reopen this invoice before editing payment details.",
+    };
 
   const upload = form.get("invoicePdf");
   if (typeof upload === "string" && upload)
@@ -111,15 +158,20 @@ export async function saveProject(
 
   const values = {
     title,
-    status,
+    ...(changeStatus && { status }),
     description: field("description", 4000) || null,
     nas_link: files || null,
     ...(form.has("invoice") && { invoice_link: invoice || null }),
     thumbnail_url: thumbnail || null,
+    ...(form.has("completionDate") && {
+      completion_date: completionDate || null,
+    }),
+    ...(form.has("paidOn") && { paid_on: paidOn || null }),
     ...(changeAmount && { amount_due_cents: amount }),
   };
   const payload = {
     ...values,
+    ...(createNotice && { notice_operation_id: noticeId }),
     ...(changePdf && { invoice_path: uploadedPath ?? null }),
   };
   const projects = db.from("projects");
@@ -127,6 +179,21 @@ export async function saveProject(
     ? projects.update(payload).eq("id", id).eq("client_id", clientId)
     : projects.insert({ ...payload, id, client_id: clientId });
   // A stale editor must never detach a newer invoice or overwrite a revised balance.
+  if (editing && changeStatus && previousStatus)
+    write = write.eq("status", previousStatus);
+  if (editing && form.has("completionDate")) {
+    const previous = field("previous_completionDate");
+    write = previous
+      ? write.eq("completion_date", previous)
+      : write.is("completion_date", null);
+  }
+  if (form.has("paidOn")) {
+    write = write.eq("invoice_paid", true);
+    const previous = field("previous_paidOn");
+    write = previous
+      ? write.eq("paid_on", previous)
+      : write.is("paid_on", null);
+  }
   if (editing && changePdf)
     write = previousPath
       ? write.eq("invoice_path", previousPath)
@@ -149,7 +216,7 @@ export async function saveProject(
     // A retry can see a duplicate ID, or a connection can drop after the write commits.
     const { data: saved } = await projects
       .select(
-        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path",
+        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path,paid_on,completion_date",
       )
       .eq("id", id)
       .eq("client_id", clientId)
@@ -181,13 +248,25 @@ export async function saveProject(
           ? "Your changes couldn’t be saved. Reopen the project to see its latest details and try again."
           : "We couldn’t confirm the save. Please try again.",
       };
+    if (createNotice) {
+      // A concurrent edit can reach the same status. Only the actual transition
+      // has an event, while replaying our own committed mutation finds its receipt.
+      const receipt = await db
+        .from("studio_client_events")
+        .select("id")
+        .eq("project_id", id)
+        .eq("id", noticeId)
+        .maybeSingle();
+      if (!receipt.error && !receipt.data) createNotice = false;
+    }
     committed = !!uploadedPath && saved?.invoice_path === uploadedPath;
   }
   if (committed && editing && changePdf && previousPath)
     await invoices.remove([previousPath]);
   revalidatePath("/admin");
+  if (createNotice) await deliverClientEvent(db, noticeId).catch(() => {});
   revalidatePath("/portal");
-  return { ok: true };
+  return createNotice ? { ok: true, followupId: noticeId } : { ok: true };
 }
 
 export async function markProjectPaid(

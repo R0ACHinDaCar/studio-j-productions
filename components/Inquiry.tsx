@@ -3,6 +3,12 @@ import Link from "@/components/RouteMotion";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { services, formats, upgrades, studioEmail } from "@/lib/studio";
+import {
+  coverageChoices,
+  packageNames,
+  planningOptions,
+  projectEstimate,
+} from "@/lib/estimate";
 import { Icon } from "./Icon";
 
 const treatments = {
@@ -25,7 +31,7 @@ const treatments = {
 };
 type Subject = keyof typeof treatments;
 const moods = ["Cinematic", "High energy", "Candid", "Find it together"];
-const steps = ["Subject", "Direction", "Handoff"];
+const steps = ["Subject", "Shoot", "Estimate", "Handoff"];
 const starter = {
   name: "",
   email: "",
@@ -47,18 +53,24 @@ function PrintArt({ version }: { version: Subject | "open" }) {
 
 function ProjectPrint({
   subject,
+  wedding,
   mood,
   format,
   name,
   sent,
 }: {
   subject?: Subject;
+  wedding: boolean;
   mood: string;
   format: string;
   name: string;
   sent: boolean;
 }) {
-  const title = subject ? treatments[subject].title : "Your project";
+  const title = wedding
+    ? "Wedding film"
+    : subject
+      ? treatments[subject].title
+      : "Your project";
   const direction = mood === "Find it together" ? "Open direction" : mood;
   const orientation = format === "Not sure yet" ? "Open format" : format;
   return (
@@ -92,9 +104,55 @@ function ProjectPrint({
   );
 }
 
-export function Inquiry({ initialService }: { initialService: string }) {
+function ChoiceRow({
+  legend,
+  name,
+  choices,
+  value,
+  select,
+}: {
+  legend: string;
+  name: string;
+  choices: readonly string[];
+  value: string;
+  select: (value: string) => void;
+}) {
+  return (
+    <fieldset className="brief-options">
+      <legend>{legend}</legend>
+      <div>
+        {choices.map((choice) => (
+          <label key={choice} className="brief-pill">
+            <input
+              name={name}
+              type="radio"
+              value={choice}
+              checked={value === choice}
+              onChange={() => select(choice)}
+            />
+            <span>{choice}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Inquiry({
+  initialService,
+  initialWedding = false,
+}: {
+  initialService: string;
+  initialWedding?: boolean;
+}) {
   const [step, setStep] = useState(0);
   const [service, setService] = useState(initialService);
+  const [wedding, setWedding] = useState(
+    initialWedding && initialService === "Events",
+  );
+  const [shootHours, setShootHours] = useState<number | null>(null);
+  const [shootDelivery, setShootDelivery] = useState("");
+  const [tier, setTier] = useState<(typeof packageNames)[number]>("Essential");
   const [mood, setMood] = useState("Find it together");
   const [format, setFormat] = useState("Not sure yet");
   const [extras, setExtras] = useState<string[]>([]);
@@ -107,6 +165,18 @@ export function Inquiry({ initialService }: { initialService: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
   const subject = services.find((item) => item.name === service)?.id;
+  const options = planningOptions(service, wedding);
+  const hours = shootHours ?? options?.hours ?? 1;
+  const delivery = shootDelivery || options?.deliveries[0] || "";
+  const plan = { wedding, hours, delivery, tier };
+  const estimate = projectEstimate(service, plan);
+  function chooseSubject(next: string, isWedding = false) {
+    setService(next);
+    setWedding(isWedding);
+    setShootHours(null);
+    setShootDelivery("");
+    setTier("Essential");
+  }
   useEffect(() => {
     if (!shouldFocus.current) return;
     shouldFocus.current = false;
@@ -125,7 +195,7 @@ export function Inquiry({ initialService }: { initialService: string }) {
   async function advance(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sending.current) return;
-    if (step < 2) {
+    if (step < steps.length - 1) {
       move(step + 1);
       return;
     }
@@ -147,6 +217,7 @@ export function Inquiry({ initialService }: { initialService: string }) {
             .filter(Boolean)
             .join("\n\n"),
           service,
+          estimate: plan,
           format,
           upgrades: extras,
           website: form.get("website"),
@@ -173,6 +244,7 @@ export function Inquiry({ initialService }: { initialService: string }) {
     <div className="brief-desk">
       <ProjectPrint
         subject={subject}
+        wedding={wedding}
         mood={mood}
         format={format}
         name={contact.name}
@@ -217,7 +289,11 @@ export function Inquiry({ initialService }: { initialService: string }) {
                   </>
                 ) : step === 1 ? (
                   <>
-                    How should it <em>feel?</em>
+                    What’s the <em>shoot?</em>
+                  </>
+                ) : step === 2 ? (
+                  <>
+                    Your <em>estimate.</em>
                   </>
                 ) : (
                   <>
@@ -239,7 +315,7 @@ export function Inquiry({ initialService }: { initialService: string }) {
                           name="service"
                           value={name}
                           checked={name === service}
-                          onChange={() => setService(name)}
+                          onChange={() => chooseSubject(name)}
                           required
                         />
                         <span
@@ -256,55 +332,114 @@ export function Inquiry({ initialService }: { initialService: string }) {
                       </label>
                     ))}
                   </fieldset>
+                  {service === "Events" && (
+                    <ChoiceRow
+                      legend="What kind of event?"
+                      name="occasion"
+                      choices={["Celebration or event", "Wedding"]}
+                      value={wedding ? "Wedding" : "Celebration or event"}
+                      select={(kind) =>
+                        chooseSubject("Events", kind === "Wedding")
+                      }
+                    />
+                  )}
                 </>
               )}
-              {step === 1 && (
+              {step === 1 && options && (
                 <>
                   <p className="brief-intro">
-                    Choose a mood, or leave the direction open for Jake.
+                    A rough idea is enough. Jake can fine-tune the details with
+                    you.
                   </p>
-                  <fieldset className="brief-options">
-                    <legend>Creative direction</legend>
-                    <div>
-                      {moods.map((item) => (
-                        <label className="brief-pill" key={item}>
-                          <input
-                            type="radio"
-                            name="mood"
-                            checked={mood === item}
-                            onChange={() => setMood(item)}
-                          />
-                          <span>{item}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <fieldset className="brief-options">
-                    <legend>Final format</legend>
-                    <div>
-                      {formats.map((item) => (
-                        <label className="brief-pill" key={item}>
-                          <input
-                            type="radio"
-                            name="format"
-                            checked={format === item}
-                            onChange={() => setFormat(item)}
-                          />
-                          <span>{item}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <ChoiceRow
+                    legend="How much time on site?"
+                    name="hours"
+                    choices={coverageChoices.map(
+                      (n) => n + (n === 1 ? " hour" : " hours"),
+                    )}
+                    value={hours + (hours === 1 ? " hour" : " hours")}
+                    select={(value) => setShootHours(parseInt(value, 10))}
+                  />
+                  <ChoiceRow
+                    legend="What would you like to take home?"
+                    name="delivery"
+                    choices={options.deliveries}
+                    value={delivery}
+                    select={setShootDelivery}
+                  />
+                  <details className="extra-fields brief-direction">
+                    <summary>
+                      Set a creative direction{" "}
+                      <span className="optional">(optional)</span>
+                    </summary>
+                    <ChoiceRow
+                      legend="Mood"
+                      name="mood"
+                      choices={moods}
+                      value={mood}
+                      select={setMood}
+                    />
+                    <ChoiceRow
+                      legend="Final format"
+                      name="format"
+                      choices={formats}
+                      value={format}
+                      select={setFormat}
+                    />
+                  </details>
                 </>
               )}
-              {step === 2 && (
+              {step === 2 && estimate && (
                 <>
                   <p className="brief-intro">
-                    Just a name and email so Jake can follow up about your{" "}
-                    {subject
-                      ? treatments[subject].title.toLowerCase()
-                      : "project"}
-                    .
+                    Choose the version you’d like Jake to quote.
+                  </p>
+                  <fieldset className="estimate-options">
+                    <legend className="sr-only">
+                      Choose a project package
+                    </legend>
+                    {packageNames.map((name) => {
+                      const option = projectEstimate(service, {
+                        ...plan,
+                        tier: name,
+                      })!;
+                      return (
+                        <label key={name} className="estimate-option">
+                          <input
+                            type="radio"
+                            name="package"
+                            value={name}
+                            checked={name === tier}
+                            onChange={() => setTier(name)}
+                          />
+                          <span>
+                            <span className="estimate-head">
+                              <strong>{name}</strong>
+                              <b>{option.range}</b>
+                            </span>
+                            <small>
+                              {option.coverage}{" "}
+                              {option.coverage === 1 ? "hour" : "hours"} on site
+                              · {option.deliverables.join(" · ")}
+                            </small>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  <p className="estimate-note">
+                    Planning ranges in USD include shooting and editing. Jake
+                    confirms the final quote with you.{" "}
+                    {hours >= 8 &&
+                      "Full-day ranges allow for a $50–$100 storage fee if the shoot generates a lot of footage."}
+                  </p>
+                </>
+              )}
+              {step === 3 && estimate && (
+                <>
+                  <p className="brief-intro">
+                    {estimate.tier} · {estimate.range} estimated. Where should
+                    Jake follow up?
                   </p>
                   <div className="form-stack">
                     <div className="two-fields">
@@ -332,6 +467,17 @@ export function Inquiry({ initialService }: { initialService: string }) {
                         />
                       </label>
                     </div>
+                    <label className="field">
+                      Phone number (optional)
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        maxLength={60}
+                        value={contact.phone}
+                        onChange={(e) => edit("phone", e.target.value)}
+                      />
+                    </label>
                     <details className="extra-fields">
                       <summary>
                         Add shoot details{" "}
@@ -358,17 +504,6 @@ export function Inquiry({ initialService }: { initialService: string }) {
                               onChange={(e) => edit("date", e.target.value)}
                             />
                           </label>
-                          <label className="field">
-                            Phone
-                            <input
-                              name="phone"
-                              type="tel"
-                              autoComplete="tel"
-                              maxLength={60}
-                              value={contact.phone}
-                              onChange={(e) => edit("phone", e.target.value)}
-                            />
-                          </label>
                         </div>
                         <label className="field">
                           Anything Jake should know?
@@ -381,25 +516,27 @@ export function Inquiry({ initialService }: { initialService: string }) {
                           />
                         </label>
                         <fieldset className="checklist">
-                          <legend>Production add-ons</legend>
-                          {upgrades.map((item) => (
-                            <label key={item}>
-                              <input
-                                type="checkbox"
-                                checked={extras.includes(item)}
-                                onChange={(e) =>
-                                  setExtras(
-                                    e.target.checked
-                                      ? [...extras, item]
-                                      : extras.filter(
-                                          (extra) => extra !== item,
-                                        ),
-                                  )
-                                }
-                              />
-                              {item}
-                            </label>
-                          ))}
+                          <legend>Ask about add-ons (quoted separately)</legend>
+                          {upgrades
+                            .filter((item) => item !== "Full Day of Filming")
+                            .map((item) => (
+                              <label key={item}>
+                                <input
+                                  type="checkbox"
+                                  checked={extras.includes(item)}
+                                  onChange={(e) =>
+                                    setExtras(
+                                      e.target.checked
+                                        ? [...extras, item]
+                                        : extras.filter(
+                                            (extra) => extra !== item,
+                                          ),
+                                    )
+                                  }
+                                />
+                                {item}
+                              </label>
+                            ))}
                         </fieldset>
                       </div>
                     </details>
@@ -433,7 +570,11 @@ export function Inquiry({ initialService }: { initialService: string }) {
                 </button>
               )}
               <button className="button ink" disabled={busy}>
-                {step < 2 ? "Continue" : busy ? "Sending…" : "Send my brief"}
+                {step < steps.length - 1
+                  ? "Continue"
+                  : busy
+                    ? "Sending…"
+                    : "Send my brief"}
               </button>
             </div>
           </form>
