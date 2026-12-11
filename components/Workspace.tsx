@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
@@ -8,34 +8,47 @@ import {
   type Note,
   type Project,
   nextStep,
-  studioArrivalCookie,
-  studioArrivalUrl,
   studioEmail,
   webLink,
 } from "@/lib/studio";
 
-function StudioArrival({ firstName }: { firstName?: string }) {
-  const [visible, setVisible] = useState(false);
+function StudioArrival({
+  firstName,
+  arrivalId,
+}: {
+  firstName?: string;
+  arrivalId?: string;
+}) {
+  const [visible, setVisible] = useState<string | null>(null);
+  const handled = useRef<string | undefined>(undefined);
 
   useLayoutEffect(() => {
-    if (location.pathname + location.hash !== studioArrivalUrl) return;
-    // Clean the history entry even if motion is disabled or the marker expired.
-    history.replaceState(
-      history.state,
-      "",
-      location.pathname + location.search,
-    );
-    if (!document.cookie.split(/;\s*/).includes(studioArrivalCookie + "=1"))
-      return;
-    document.cookie =
-      studioArrivalCookie + "=; Path=/portal; Max-Age=0; SameSite=Lax";
+    if (!arrivalId || handled.current === arrivalId) return;
+    handled.current = arrivalId;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("arrival") === arrivalId) {
+      url.searchParams.delete("arrival");
+      history.replaceState(
+        history.state,
+        "",
+        url.pathname + url.search + url.hash,
+      );
+    }
+    // A cached history entry can remount with the previous server response.
+    try {
+      if (sessionStorage.getItem("sj-last-studio-arrival") === arrivalId)
+        return;
+      sessionStorage.setItem("sj-last-studio-arrival", arrivalId);
+    } catch {
+      // The clean URL still prevents a replay on refresh when storage is unavailable.
+    }
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      setVisible(true);
-  }, []);
+      setVisible(arrivalId);
+  }, [arrivalId]);
 
   useEffect(() => {
     if (!visible) return;
-    const dismiss = () => setVisible(false);
+    const dismiss = () => setVisible(null);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     motion.addEventListener("change", dismiss);
     window.addEventListener("keydown", dismiss, true);
@@ -52,10 +65,11 @@ function StudioArrival({ firstName }: { firstName?: string }) {
   if (!visible) return null;
   return (
     <div
+      key={visible}
       className="studio-arrival"
       aria-hidden="true"
       onAnimationEnd={(event) => {
-        if (event.animationName === "studio-matte-open") setVisible(false);
+        if (event.animationName === "studio-matte-open") setVisible(null);
       }}
     >
       <span className="arrival-title">
@@ -69,10 +83,12 @@ export function Workspace({
   client,
   projects,
   notes,
+  arrivalId,
 }: {
   client: Client | null;
   projects: Project[];
   notes: Note[];
+  arrivalId?: string;
 }) {
   const [selected, setSelected] = useState(projects[0]?.id ?? "");
   const project = projects.find((p) => p.id === selected) ?? projects[0];
@@ -82,7 +98,7 @@ export function Workspace({
   const cover = webLink(project?.thumbnail_url ?? null);
   return (
     <main id="main" className="wrap workspace">
-      <StudioArrival firstName={firstName} />
+      <StudioArrival firstName={firstName} arrivalId={arrivalId} />
       <header className="workspace-heading">
         <div>
           <h1>{firstName ? firstName + "’s studio." : "Your studio."}</h1>

@@ -4,8 +4,20 @@ import type { Note, Project } from "@/lib/studio";
 import "./arrival.css";
 export const metadata = { title: "Your studio" };
 export const dynamic = "force-dynamic";
-export default async function Portal() {
+export default async function Portal({
+  searchParams,
+}: {
+  searchParams: Promise<{ arrival?: string | string[] }>;
+}) {
   const { db, user } = await member();
+  const { arrival } = await searchParams;
+  const arrivalId =
+    typeof arrival === "string" &&
+    /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
+      arrival,
+    )
+      ? arrival
+      : undefined;
   const { data: client, error } = await db
     .from("clients")
     .select("id,name,email")
@@ -37,5 +49,12 @@ export default async function Portal() {
       notes = messages.data;
     }
   }
-  return <Workspace client={client} projects={projects} notes={notes} />;
+  return (
+    <Workspace
+      client={client}
+      projects={projects}
+      notes={notes}
+      arrivalId={arrivalId}
+    />
+  );
 }

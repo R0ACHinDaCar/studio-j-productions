@@ -1,22 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { database } from "@/lib/session";
-import {
-  studioArrivalCookie,
-  studioArrivalUrl,
-  studioEmail,
-  type Result,
-} from "@/lib/studio";
-
-async function markStudioArrival() {
-  (await cookies()).set(studioArrivalCookie, "1", {
-    path: "/portal",
-    maxAge: 120,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
-}
+import { studioArrivalUrl, studioEmail, type Result } from "@/lib/studio";
 
 export async function signIn(
   admin: boolean,
@@ -39,8 +24,7 @@ export async function signIn(
           : "We couldn’t sign you in. Check your email and password and try again.",
     };
   if (admin) redirect("/admin");
-  await markStudioArrival();
-  redirect(studioArrivalUrl);
+  redirect(studioArrivalUrl());
 }
 
 export async function signOut() {
@@ -88,7 +72,6 @@ export async function finishSetup(
       error: "Please choose a different password and try again.",
       verified: true,
     };
-  await markStudioArrival();
   return { ok: true };
 }
 

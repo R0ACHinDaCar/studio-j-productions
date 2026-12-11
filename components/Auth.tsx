@@ -250,7 +250,7 @@ export function Join({ legacy = false }: { legacy?: boolean }) {
       if (!stillOnLink()) return;
       if (result.ok) {
         rememberVerifiedMode(null);
-        location.replace(studioArrivalUrl);
+        location.replace(studioArrivalUrl());
         return;
       }
       if (result.verified) {
