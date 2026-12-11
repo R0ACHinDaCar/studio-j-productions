@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { PasswordField } from "./PasswordField";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   signIn,
   finishSetup,
@@ -17,42 +18,6 @@ export function SignOut() {
   );
 }
 
-export function PasswordField({
-  fresh = false,
-  label = "Password",
-}: {
-  fresh?: boolean;
-  label?: string;
-}) {
-  const [show, setShow] = useState(false);
-  const passwordId = useId();
-  return (
-    <div className="field">
-      <label htmlFor={passwordId}>{label}</label>
-      <span className="password-wrap">
-        <input
-          id={passwordId}
-          name="password"
-          required
-          type={show ? "text" : "password"}
-          minLength={fresh ? 8 : undefined}
-          maxLength={fresh ? 128 : undefined}
-          autoComplete={fresh ? "new-password" : "current-password"}
-          aria-describedby={fresh ? "pw-help" : undefined}
-        />
-        <button
-          type="button"
-          aria-controls={passwordId}
-          aria-label={show ? "Hide password" : "Show password"}
-          onClick={() => setShow(!show)}
-        >
-          {show ? "Hide" : "Show"}
-        </button>
-      </span>
-      {fresh && <small id="pw-help">Use at least 8 characters.</small>}
-    </div>
-  );
-}
 export function Login({ admin = false }: { admin?: boolean }) {
   const [state, action, pending] = useActionState(signIn.bind(null, admin), {});
   return (

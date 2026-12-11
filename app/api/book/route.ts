@@ -1,6 +1,11 @@
+import { projectTypesFor } from "@/lib/project-types";
 import { createClient } from "@supabase/supabase-js";
 import { services, formats, upgrades } from "@/lib/studio";
-import { projectEstimate, estimateSummary } from "@/lib/estimate";
+import {
+  projectEstimate,
+  estimateSummary,
+  pricingVersion,
+} from "@/lib/estimate";
 
 const clean = (value: unknown, limit: number) =>
   typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -38,6 +43,15 @@ export async function POST(req: Request) {
   const extras = Array.isArray(body.upgrades)
     ? upgrades.filter((u) => body.upgrades.includes(u))
     : [];
+  if (
+    body.estimate &&
+    typeof body.estimate === "object" &&
+    body.estimate.pricingVersion !== pricingVersion
+  )
+    return fail(
+      "The package prices have changed. Refresh this page and review your estimate before sending your brief.",
+      409,
+    );
   const estimate = projectEstimate(service, body.estimate);
   if (body.estimate !== undefined && !estimate)
     return fail("Check the coverage and package in your estimate.", 400);
@@ -45,6 +59,14 @@ export async function POST(req: Request) {
     typeof body.id === "string" && validId.test(body.id)
       ? body.id
       : crypto.randomUUID();
+  const projectType = clean(body.projectType, 80);
+  if (
+    body.projectType !== undefined &&
+    (!projectTypesFor(service).includes(projectType) ||
+      (estimate && (projectType === "Wedding") !== estimate.wedding))
+  )
+    return fail("Choose a project type for this service.", 400);
+  const direction = clean(body.direction, 100);
   const lead = {
     id,
     name,
@@ -53,7 +75,20 @@ export async function POST(req: Request) {
     location,
     phone: clean(body.phone, 60) || null,
     date: clean(body.date, 40) || null,
-    details: clean(body.details, 4500) || null,
+    details:
+      clean(typeof body.notes === "string" ? body.notes : body.details, 4500) ||
+      null,
+    brief: {
+      version: 1,
+      projectType,
+      direction,
+      format,
+      extras,
+      tier: estimate?.tier,
+      range: estimate?.range,
+      coverage: estimate?.coverageLabel,
+      deliverables: estimate?.deliverables,
+    },
     budget:
       [
         estimate && "Planning estimate: " + estimateSummary(estimate),
@@ -91,7 +126,8 @@ export async function POST(req: Request) {
             name,
             email,
             lead.phone,
-            service,
+            [service, projectType].filter(Boolean).join(" · "),
+            direction && "Creative direction: " + direction,
             location,
             lead.date,
             lead.budget,

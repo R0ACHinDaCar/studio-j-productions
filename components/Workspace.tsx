@@ -13,6 +13,7 @@ import {
   type Project,
   nextStep,
   projectInvoiceHref,
+  projectCoverHref,
   studioEmail,
   webLink,
 } from "@/lib/studio";
@@ -100,7 +101,7 @@ export function Workspace({
   const files = webLink(project?.nas_link ?? null),
     invoice = project ? projectInvoiceHref(project) : null;
   const firstName = client?.name.trim().split(/\s+/)[0];
-  const cover = webLink(project?.thumbnail_url ?? null);
+  const cover = project ? projectCoverHref(project) : null;
   return (
     <main id="main" className="wrap workspace">
       <StudioArrival firstName={firstName} arrivalId={arrivalId} />

@@ -246,6 +246,24 @@
   color: #4d5046;
   overflow-wrap: anywhere;
 }
+.desk-file-actions {
+  max-inline-size: 100%;
+}
+.desk-file-controls {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: max-content;
+  grid-auto-columns: minmax(0, max-content);
+  align-items: baseline;
+  column-gap: 0.85rem;
+}
+.desk-file-controls button {
+  text-align: start;
+}
+.desk-file-actions [role="alert"] {
+  display: block;
+}
+
 .desk-actions {
   margin-top: 1.25rem;
 }
@@ -663,3 +681,114 @@ body:has(.desk-dialog[open]) {
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+
+.inquiry-inbox-head {
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.inquiry-mailboxes {
+  display: inline-flex;
+  align-items: center;
+  background: #efeee7;
+  border-radius: 2rem;
+  padding: 0.2rem;
+}
+.inquiry-mailboxes button {
+  background: none;
+  border: 0;
+  border-radius: 2rem;
+  padding: 0.55rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.inquiry-mailboxes button[aria-pressed="true"] {
+  background: var(--desk-panel);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #201e1615;
+}
+.inquiry-mailboxes span {
+  margin-inline-start: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.inquiry-card summary > .inquiry-summary-meta {
+  display: grid;
+  justify-items: end;
+  flex: 0 1 auto;
+  text-align: right;
+}
+.inquiry-summary-meta b {
+  font-weight: 575;
+  font-variant-numeric: tabular-nums;
+}
+.inquiry-card .desk-lead-body {
+  padding-top: 0.2rem;
+}
+.inquiry-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 1rem 1.3rem;
+  background: #f4f1e9;
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 0 0 1rem;
+}
+.inquiry-facts dt,
+.inquiry-group h3 {
+  font-size: 0.78rem;
+  font-weight: 540;
+  color: var(--muted);
+  margin: 0 0 0.24rem;
+}
+.inquiry-facts dd,
+.inquiry-group p,
+.inquiry-group ul {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.inquiry-group {
+  margin: 1rem 0;
+}
+.inquiry-group p {
+  white-space: pre-line;
+}
+.inquiry-group ul {
+  padding-inline-start: 1.15rem;
+}
+.inquiry-contact {
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  margin: 1.2rem 0 0.9rem;
+  border-radius: 0;
+  border-top: 1px solid var(--desk-border);
+  background: none;
+  padding: 0.9rem 0 0;
+}
+.inquiry-contact .desk-contact-line {
+  margin: 0;
+}
+.inquiry-move {
+  margin-inline-start: auto;
+}
+@media (max-width: 600px) {
+  .inquiry-card summary > .inquiry-summary-meta {
+    font-size: 0.86rem;
+  }
+  .inquiry-facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .inquiry-contact {
+    grid-template-columns: 1fr;
+  }
+  .inquiry-move {
+    margin-inline-start: 0;
+  }
+}
+
+.project-cover-field { align-content: start; }
+.project-cover-field .cover-preview { width: 100%; max-height: 9rem; border-radius: 10px; object-fit: cover; }
+.project-cover-field .quiet-button { justify-self: start; }
+
+.desk-project-folders { margin-bottom: .85rem; max-width: 100%; }
+.desk-project-folders button { padding-inline: .72rem; }
+.desk-archive-action { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: 0 clamp(1.15rem, 3vw, 2rem) 1rem; }

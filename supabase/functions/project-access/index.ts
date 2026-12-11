@@ -26,9 +26,15 @@ Deno.serve(async (request) => {
     if (!input || typeof input !== "object")
       return reply(400, { error: "Invalid request." });
     if (
-      ["unlock", "read", "invoice", "lock", "proof", "proof-note"].includes(
-        input.action,
-      )
+      [
+        "unlock",
+        "read",
+        "invoice",
+        "cover",
+        "lock",
+        "proof",
+        "proof-note",
+      ].includes(input.action)
     ) {
       if (
         typeof input.token !== "string" ||
@@ -103,19 +109,22 @@ Deno.serve(async (request) => {
           return reply(503, { error: "Proof temporarily unavailable." });
         return reply(200, { proof: { ...proof, url: signed.data.signedUrl } });
       }
-      if (input.action === "invoice") {
+      if (input.action === "invoice" || input.action === "cover") {
+        const cover = input.action === "cover";
+        const unavailable = cover
+          ? "Cover temporarily unavailable."
+          : "Invoice temporarily unavailable.";
         const { data: path, error } = await db.rpc(
-          "studio_invoice_for_share",
+          cover ? "studio_cover_for_share" : "studio_invoice_for_share",
           session,
         );
-        if (error)
-          return reply(503, { error: "Invoice temporarily unavailable." });
+        if (error) return reply(503, { error: unavailable });
         if (!path) return reply(403, { error: "Access denied." });
         const { data, error: signingError } = await db.storage
-          .from("project-invoices")
+          .from(cover ? "project-covers" : "project-invoices")
           .createSignedUrl(path, 60);
         if (signingError || !data?.signedUrl)
-          return reply(503, { error: "Invoice temporarily unavailable." });
+          return reply(503, { error: unavailable });
         return reply(200, { url: data.signedUrl });
       }
       const { data, error } = await db.rpc(

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { CoverField } from "./CoverField";
 import { saveProject } from "@/app/admin/actions";
 import { statuses, type Project } from "@/lib/studio";
 import { todayInStudio } from "@/lib/project-dates";
@@ -18,11 +19,13 @@ export function ProjectEditor({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [hasReplacement, setHasReplacement] = useState(false);
+  const [cover, setCover] = useState<File | null>(null);
+  const [preparingCover, setPreparingCover] = useState(false);
   const newId = useRef("");
   const eventId = useRef("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || preparingCover) return;
     const data = new FormData(e.currentTarget);
     newId.current ||= crypto.randomUUID();
     const id = project?.id || newId.current;
@@ -34,6 +37,11 @@ export function ProjectEditor({
     const invoicePdf = data.get("invoicePdf");
     if (!invoicePdf || typeof invoicePdf === "string" || !invoicePdf.name)
       data.delete("invoicePdf");
+    if (cover) data.set("coverPhoto", cover);
+    if (project && (cover || data.has("removeCover"))) {
+      data.set("previousCoverPath", project.cover_path ?? "");
+      data.set("previousThumbnail", project.thumbnail_url ?? "");
+    }
     if (project) {
       for (const [field, original] of [
         ["completionDate", project.completion_date],
@@ -109,15 +117,13 @@ export function ProjectEditor({
             defaultValue={project?.nas_link ?? ""}
           />
         </label>
-        <label className="field">
-          Cover image link
-          <input
-            name="thumbnail"
-            type="url"
-            maxLength={2000}
-            defaultValue={project?.thumbnail_url ?? ""}
-          />
-        </label>
+        <CoverField
+          project={project}
+          onChange={(file, preparing) => {
+            setCover(file);
+            setPreparingCover(preparing);
+          }}
+        />
       </div>
       <div className="form-stack" role="group" aria-label="Billing">
         <h4>Billing</h4>
@@ -191,7 +197,7 @@ export function ProjectEditor({
         </p>
       )}
       <div className="button-row">
-        <button className="button ink" disabled={busy}>
+        <button className="button ink" disabled={busy || preparingCover}>
           {busy ? "Saving…" : "Save project"}
         </button>
         <button

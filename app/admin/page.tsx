@@ -1,23 +1,32 @@
 import "./desk.css";
 import { collectionLink } from "@/lib/client-event";
 import { member } from "@/lib/session";
-import { projectFields, type Project } from "@/lib/studio";
+import { projectFields, type DeskProject } from "@/lib/studio";
 import { byPriority, todayInStudio } from "@/lib/project-dates";
 import { Admin } from "@/components/Admin";
 export const metadata = { title: "Studio desk" };
 export const dynamic = "force-dynamic";
 async function allProjects(db: Awaited<ReturnType<typeof member>>["db"]) {
-  const projects: Project[] = [];
+  const projects: DeskProject[] = [];
   const pageSize = 500;
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await db
       .from("projects")
-      .select(projectFields)
+      .select(
+        `${projectFields},archive:studio_project_archive(reason)` as const,
+      )
       .order("created_at", { ascending: false })
       .order("id")
       .range(start, start + pageSize - 1);
     if (error || !data) throw new Error("Studio projects unavailable");
-    projects.push(...data);
+    for (const { archive, ...project } of data) {
+      projects.push({
+        ...project,
+        archived: Array.isArray(archive)
+          ? archive.length > 0
+          : Boolean(archive),
+      });
+    }
     if (data.length < pageSize) return projects.sort(byPriority);
   }
 }
@@ -36,7 +45,7 @@ export default async function AdminPage() {
     db
       .from("leads")
       .select(
-        "id,name,email,phone,service,location,date,budget,details,created_at",
+        "id,name,email,phone,service,location,date,budget,details,created_at,archived_at,brief",
       )
       .order("created_at", { ascending: false }),
     db

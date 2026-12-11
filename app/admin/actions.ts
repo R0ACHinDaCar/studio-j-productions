@@ -1,4 +1,6 @@
 "use server";
+import { coverBucket, maxCoverBytes, coverPathPattern } from "@/lib/cover";
+import { validCoverJpeg } from "@/lib/cover-upload";
 import { revalidatePath } from "next/cache";
 import { deliverClientEvent } from "@/lib/send-client-event";
 import { member } from "@/lib/session";
@@ -131,6 +133,41 @@ export async function saveProject(
   if (editing && changePdf && !form.has("previousInvoicePath"))
     return { error: "Reopen the project editor to update its invoice." };
 
+  const cover = form.get("coverPhoto");
+  const removingCover = form.has("removeCover");
+  const changeCover = !!cover || removingCover;
+  const previousCover = field("previousCoverPath", 200) || null;
+  const previousThumbnail = field("previousThumbnail", 2000) || null;
+  if (
+    editing &&
+    changeCover &&
+    (!form.has("previousCoverPath") || !form.has("previousThumbnail"))
+  )
+    return { error: "Reopen the project editor to update its cover." };
+  if (
+    previousCover &&
+    (!coverPathPattern.test(previousCover) ||
+      !previousCover.startsWith(id + "/"))
+  )
+    return { error: "Reopen the project editor to update its cover." };
+  let coverBytes: Buffer | undefined;
+  let coverPath: string | undefined;
+  if (cover) {
+    if (
+      removingCover ||
+      !(cover instanceof Blob) ||
+      cover.type !== "image/jpeg" ||
+      cover.size > maxCoverBytes
+    )
+      return {
+        error: "Choose the cover photo again and wait for its preview.",
+      };
+    coverBytes = Buffer.from(await cover.arrayBuffer());
+    if (!validCoverJpeg(coverBytes))
+      return {
+        error: "This photo couldn’t be read. Choose a JPG, PNG or WebP.",
+      };
+  }
   const invoices = db.storage.from("project-invoices");
   let pdfBytes: Buffer | undefined;
   let uploadedPath: string | undefined;
@@ -156,13 +193,31 @@ export async function saveProject(
       return { error: "The PDF couldn’t be uploaded. Please try again." };
   }
 
+  const covers = changeCover ? db.storage.from(coverBucket) : null;
+  if (coverBytes && covers) {
+    coverPath = id + "/" + crypto.randomUUID() + ".jpg";
+    const { error } = await covers.upload(coverPath, coverBytes, {
+      contentType: "image/jpeg",
+      cacheControl: "0",
+      upsert: false,
+    });
+    if (error) {
+      if (uploadedPath) await invoices.remove([uploadedPath]);
+      return { error: "The cover couldn’t be uploaded. Please try again." };
+    }
+  }
+
   const values = {
     title,
     ...(changeStatus && { status }),
     description: field("description", 4000) || null,
     nas_link: files || null,
     ...(form.has("invoice") && { invoice_link: invoice || null }),
-    thumbnail_url: thumbnail || null,
+    ...(changeCover
+      ? { thumbnail_url: null }
+      : form.has("thumbnail")
+        ? { thumbnail_url: thumbnail || null }
+        : {}),
     ...(form.has("completionDate") && {
       completion_date: completionDate || null,
     }),
@@ -172,6 +227,7 @@ export async function saveProject(
   const payload = {
     ...values,
     ...(createNotice && { notice_operation_id: noticeId }),
+    ...(changeCover && { cover_path: coverPath ?? null }),
     ...(changePdf && { invoice_path: uploadedPath ?? null }),
   };
   const projects = db.from("projects");
@@ -193,6 +249,14 @@ export async function saveProject(
     write = previous
       ? write.eq("paid_on", previous)
       : write.is("paid_on", null);
+  }
+  if (editing && changeCover) {
+    write = previousCover
+      ? write.eq("cover_path", previousCover)
+      : write.is("cover_path", null);
+    write = previousThumbnail
+      ? write.eq("thumbnail_url", previousThumbnail)
+      : write.is("thumbnail_url", null);
   }
   if (editing && changePdf)
     write = previousPath
@@ -216,7 +280,7 @@ export async function saveProject(
     // A retry can see a duplicate ID, or a connection can drop after the write commits.
     const { data: saved } = await projects
       .select(
-        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path,paid_on,completion_date",
+        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path,paid_on,completion_date,cover_path",
       )
       .eq("id", id)
       .eq("client_id", clientId)
@@ -236,10 +300,21 @@ export async function saveProject(
           pdfBytes.equals(Buffer.from(await existing.data.arrayBuffer()));
       }
     }
+    if (matches && changeCover && saved?.cover_path !== (coverPath ?? null)) {
+      matches = false;
+      if (coverBytes && saved?.cover_path && covers) {
+        const existing = await covers.download(saved.cover_path);
+        matches =
+          !!existing.data &&
+          coverBytes.equals(Buffer.from(await existing.data.arrayBuffer()));
+      }
+    }
     // Only discard our unique staged object after a definite rejection. A timeout
     // could still commit on the server after a follow-up read.
     const rejected =
       !result.error || /^(23\w{3}|42501)$/.test(result.error.code);
+    if (coverPath && covers && rejected && saved?.cover_path !== coverPath)
+      await covers.remove([coverPath]);
     if (uploadedPath && rejected && saved?.invoice_path !== uploadedPath)
       await invoices.remove([uploadedPath]);
     if (!matches)
@@ -261,6 +336,9 @@ export async function saveProject(
     }
     committed = !!uploadedPath && saved?.invoice_path === uploadedPath;
   }
+  // Storage policies let this cleanup delete only a detached cover, including after a replay.
+  if (editing && changeCover && previousCover && covers)
+    await covers.remove([previousCover]);
   if (committed && editing && changePdf && previousPath)
     await invoices.remove([previousPath]);
   revalidatePath("/admin");

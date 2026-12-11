@@ -109,41 +109,58 @@ export function RequestFilesButton({
     [error, setError] = useState("");
   const requestId = useRef("");
   return (
-    <>
-      <button
-        className="quiet-button"
-        disabled={busy}
-        onClick={async () => {
-          if (!project.collection_url) return onEdit();
-          if (busy) return;
-          setBusy(true);
-          setError("");
-          requestId.current ||= crypto.randomUUID();
-          try {
-            const result = await requestProjectFiles(
-              project.id,
-              project.collection_url,
-              requestId.current,
-            );
-            if (result.error) setError(result.error);
-            else {
-              onDone(requestId.current);
-              requestId.current = "";
-            }
-          } catch {
-            setError("Couldn’t confirm the file request. Try again.");
-          }
-          setBusy(false);
-        }}
+    <div className="desk-file-actions">
+      <div
+        className="desk-file-controls"
+        role="group"
+        aria-label="File requests"
       >
-        {busy ? "Requesting…" : "Request files"}
-      </button>
+        <button
+          type="button"
+          className="quiet-button"
+          disabled={busy}
+          onClick={async () => {
+            if (!project.collection_url) return onEdit();
+            if (busy) return;
+            setBusy(true);
+            setError("");
+            requestId.current ||= crypto.randomUUID();
+            try {
+              const result = await requestProjectFiles(
+                project.id,
+                project.collection_url,
+                requestId.current,
+              );
+              if (result.error) setError(result.error);
+              else {
+                onDone(requestId.current);
+                requestId.current = "";
+              }
+            } catch {
+              setError("Couldn’t confirm the file request. Try again.");
+            }
+            setBusy(false);
+          }}
+        >
+          {busy ? "Requesting…" : "Request files"}
+        </button>
+        {project.collection_url && (
+          <button
+            type="button"
+            className="quiet-button"
+            onClick={onEdit}
+            disabled={busy}
+          >
+            Change upload destination
+          </button>
+        )}
+      </div>
       {error && (
         <span role="alert" className="form-error">
           {error}
         </span>
       )}
-    </>
+    </div>
   );
 }
 

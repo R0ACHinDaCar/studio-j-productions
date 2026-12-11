@@ -7,6 +7,8 @@ export type SharedProject = {
   files: string | null;
   invoice: string | null;
   hasInvoiceFile: boolean;
+  hasCover: boolean;
+  legacyCover: string | null;
   amountDueCents: number | null;
   invoicePaid: boolean;
   paidOn: string | null;

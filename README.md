@@ -29,7 +29,7 @@ When a payment arrives, select the project and choose **Mark as paid**. This set
 
 ## Deadlines and client updates
 
-Set **Projected completion** in the project editor. Open projects with dates appear first in deadline order. Delivered projects appear last. The calendar marks each date with a deadline. **Total outstanding** includes balances on delivered projects.
+Set **Projected completion** in the project editor. Open projects with dates appear first in deadline order. Delivered, paid projects move automatically to the desk archive. Clients retain their project, files and invoices, including access through existing project links. Open **Edit project** to upload a cover photo. It appears in the client studio and on the unlocked project page. The calendar marks each date with a deadline. **Total outstanding** includes balances on delivered projects.
 
 Adding a project to an account, changing its status, or choosing **Request files** prepares a client email. The follow-up dialog shows the email status, the client's phone number, and a message to copy into your texting app. Phone numbers can be updated under **Clients** and **Inquiries**. Choose the intended UGREEN collection when requesting files.
 

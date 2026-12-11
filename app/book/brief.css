@@ -313,10 +313,19 @@
   width: 0.83rem;
   height: 0.83rem;
 }
-.brief-choice:has(:checked) .choice-dot {
+.choice-dot::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
   background: #464e3d;
-  border: 3px solid var(--paper);
-  outline: 1px solid #464e3d;
+  transform: scale(0);
+}
+.brief-choice:has(:checked) .choice-dot {
+  border-color: #464e3d;
+}
+.brief-choice:has(:checked) .choice-dot::before {
+  transform: scale(1);
 }
 .brief-options {
   margin: 1.2rem 0;
@@ -494,8 +503,29 @@
   }
 }
 
-.brief-subjects + .brief-options {
-  margin-top: 1rem;
+/* The empty grid track expands to the natural height of the chosen subject's options. */
+.brief-type-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.brief-type-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.brief-type-reveal > div {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 5px;
+}
+.brief-type-options {
+  padding: 1.1rem 0 0.15rem;
+}
+.brief-type-options .brief-options {
+  margin: 0;
+}
+.brief-step-panel {
+  display: flow-root;
+  overflow: clip;
+  overflow-clip-margin: 5px;
 }
 .brief-direction {
   margin-top: 1.3rem;
@@ -555,4 +585,70 @@
   line-height: 1.45;
   color: var(--muted);
   margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brief-type-reveal {
+    transition: grid-template-rows 0.42s cubic-bezier(0.22, 0.8, 0.22, 1);
+  }
+  .brief-type-options {
+    animation: brief-reveal 0.38s cubic-bezier(0.22, 0.8, 0.22, 1) both;
+  }
+  .brief-type-options .brief-pill {
+    animation: brief-reveal 0.35s cubic-bezier(0.22, 0.8, 0.22, 1) both;
+    animation-delay: 35ms;
+  }
+  .brief-type-options .brief-pill:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .brief-type-options .brief-pill:nth-child(3) {
+    animation-delay: 105ms;
+  }
+  .choice-dot::before,
+  .brief-tile {
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .brief-choice:has(:checked) .brief-tile {
+    transform: translateY(-1px) rotate(-4deg);
+  }
+  .brief-pill span,
+  .estimate-option {
+    transition:
+      background-color 0.22s ease,
+      color 0.22s ease,
+      border-color 0.22s ease;
+  }
+  .brief-progress li {
+    transition:
+      color 0.25s ease,
+      border-color 0.25s ease;
+  }
+  .brief-step,
+  .brief-finish {
+    --step-offset: 10px;
+    animation: brief-step-enter 0.38s cubic-bezier(0.22, 0.8, 0.22, 1) both;
+  }
+  .brief-step[data-backwards="true"] {
+    --step-offset: -10px;
+  }
+  @keyframes brief-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes brief-step-enter {
+    from {
+      opacity: 0;
+      transform: translateX(var(--step-offset));
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 }

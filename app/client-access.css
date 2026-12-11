@@ -145,3 +145,75 @@
     aspect-ratio: 2.35;
   }
 }
+
+.guest-entry {
+  padding-inline: min(2vw, 1.5rem);
+}
+.guest-entry .button {
+  gap: 0.65rem;
+}
+.guest-sleeve {
+  position: relative;
+  width: min(94%, 30rem);
+  aspect-ratio: 1.32;
+  margin: 1rem auto;
+  transform: rotate(2deg);
+  isolation: isolate;
+}
+.guest-print {
+  position: absolute;
+  inset: 0 5% 9% 5%;
+  overflow: hidden;
+  border: clamp(5px, 0.8vw, 10px) solid var(--paper);
+  background: var(--paper);
+  box-shadow: 0 3px 10px #302e221a;
+  transform: rotate(-6deg);
+}
+.guest-print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+}
+.guest-pocket {
+  position: absolute;
+  inset: 48% 0 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d9d4c7;
+  border-top-color: #f9f7ee;
+  border-radius: 2px 2px 7px 7px;
+  background: linear-gradient(142deg, #f1eee3 0%, #f7f4e9 58%, #eee8d9 100%);
+  box-shadow:
+    inset 0 1px 0 #fffdf4,
+    0 3px 5px #302b1d0d,
+    0 18px 32px -16px #3c352c40;
+}
+.guest-pocket img {
+  width: 32%;
+  height: auto;
+  opacity: 0.78;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guest-print {
+    animation: sleeve-open 0.8s cubic-bezier(0.22, 0.8, 0.22, 1) both;
+  }
+  @keyframes sleeve-open {
+    from {
+      transform: translateY(13%) rotate(-2deg);
+    }
+    to {
+      transform: translateY(0) rotate(-6deg);
+    }
+  }
+}
+@media (max-width: 760px) {
+  .guest-entry {
+    padding-inline: 0;
+    gap: 1.5rem;
+  }
+  .guest-sleeve {
+    width: min(76%, 17rem);
+    margin-block: 1rem 0.5rem;
+  }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { ProjectArchiveControl } from "./ProjectArchiveControl";
+import { InquiryInbox } from "./InquiryInbox";
 import { ProofPanel } from "./ProofPanel";
 import {
   useActionState,
@@ -15,9 +17,11 @@ import {
   type Lead,
   type Note,
   type Project,
+  type DeskProject,
   type Result,
   formatAmountDue,
   projectInvoiceHref,
+  projectCoverHref,
   webLink,
 } from "@/lib/studio";
 import { SignOut } from "./Auth";
@@ -46,13 +50,6 @@ type Tool =
   | { kind: "editor"; clientId: string; project?: Project }
   | { kind: "share"; project?: Project; contact?: string }
   | { kind: "invite"; recipient: Recipient };
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "America/New_York",
-});
 
 function ToolDialog({
   label,
@@ -211,7 +208,7 @@ export function Admin({
 }: {
   today?: string;
   clients: Client[];
-  projects: Project[];
+  projects: DeskProject[];
   notes: Note[];
   leads: Lead[];
   outstanding?: OutstandingEvent[];
@@ -220,17 +217,23 @@ export function Admin({
   const router = useRouter();
   const [section, setSection] = useState<Section>("Projects");
   const sectionsRef = useRef<HTMLElement>(null);
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [archivedFolder, setArchivedFolder] = useState(false);
+  const archiveCount = projects.filter((p) => p.archived).length;
+  const directory = projects.filter(
+    (p) => Boolean(p.archived) === archivedFolder,
+  );
+  const [projectId, setProjectId] = useState(directory[0]?.id ?? "");
   const [clientId, setClientId] = useState(
-    projects[0]?.client_id ?? clients[0]?.id ?? "",
+    directory[0]?.client_id ?? clients[0]?.id ?? "",
   );
   const [projectSearch, setProjectSearch] = useState("");
   const [clientSearch, setClientSearch] = useState("");
   const [messageProjectId, setMessageProjectId] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
   const [notice, setNotice] = useState("");
-  const project = projects.find((p) => p.id === projectId) ?? projects[0];
+  const project = directory.find((p) => p.id === projectId) ?? directory[0];
   const invoiceHref = project && projectInvoiceHref(project);
+  const coverHref = project && projectCoverHref(project);
   const client = clients.find((c) => c.id === clientId) ?? clients[0];
   const clientById = new Map(clients.map((c) => [c.id, c]));
   const owner = project && clientById.get(project.client_id);
@@ -254,7 +257,7 @@ export function Admin({
     0,
   );
   const projectQuery = projectSearch.trim().toLowerCase();
-  const visibleProjects = projects.filter((p) => {
+  const visibleProjects = directory.filter((p) => {
     const c = clientById.get(p.client_id);
     return [p.title, p.status, c?.name, c?.email]
       .join(" ")
@@ -266,9 +269,9 @@ export function Admin({
     [c.name, c.email].join(" ").toLowerCase().includes(clientQuery),
   );
   const counts = {
-    Projects: projects.length,
+    Projects: projects.length - archiveCount,
     Clients: clients.length,
-    Inquiries: leads.length,
+    Inquiries: leads.filter((lead) => !lead.archived_at).length,
     Messages: conversations.length,
   };
   const clientProjects = projects.filter((p) => p.client_id === client?.id);
@@ -298,7 +301,8 @@ export function Admin({
     return () => observer.disconnect();
   }, [section]);
 
-  function openProject(p: Project) {
+  function openProject(p: DeskProject) {
+    setArchivedFolder(Boolean(p.archived));
     setProjectId(p.id);
     setClientId(p.client_id);
     setProjectSearch("");
@@ -311,6 +315,7 @@ export function Admin({
     setSection("Clients");
   }
   function saved(id: string, ownerId: string, followupId?: string) {
+    setArchivedFolder(Boolean(projects.find((p) => p.id === id)?.archived));
     setProjectId(id);
     setClientId(ownerId);
     setProjectSearch("");
@@ -376,8 +381,36 @@ export function Admin({
               New project
             </button>
           </div>
+          {notice && (
+            <p role="status" className="fine">
+              {notice}
+            </p>
+          )}
           <div className="desk-columns">
             <aside className="desk-directory" aria-label="Project directory">
+              <div
+                className="inquiry-mailboxes desk-project-folders"
+                role="group"
+                aria-label="Project folders"
+              >
+                {[false, true].map((archived) => (
+                  <button
+                    key={String(archived)}
+                    type="button"
+                    aria-pressed={archivedFolder === archived}
+                    onClick={() => {
+                      setArchivedFolder(archived);
+                      setProjectSearch("");
+                      setNotice("");
+                    }}
+                  >
+                    {archived ? "Archived" : "Active"}{" "}
+                    <span>
+                      {archived ? archiveCount : projects.length - archiveCount}
+                    </span>
+                  </button>
+                ))}
+              </div>
               <label className="field">
                 Find a project
                 <input
@@ -446,9 +479,11 @@ export function Admin({
                 ))}
                 {!visibleProjects.length && (
                   <p className="desk-empty">
-                    {projects.length
+                    {projectQuery
                       ? "No matching projects."
-                      : "Your projects will appear here."}
+                      : archivedFolder
+                        ? "No archived projects."
+                        : "No active projects."}
                   </p>
                 )}
               </div>
@@ -457,12 +492,12 @@ export function Admin({
             <div className="desk-detail">
               {project ? (
                 <article className="desk-sheet">
-                  {webLink(project.thumbnail_url) && (
+                  {coverHref && (
                     <img
                       className="desk-cover"
                       loading="lazy"
                       alt=""
-                      src={webLink(project.thumbnail_url)!}
+                      src={coverHref}
                     />
                   )}
                   <div className="desk-sheet-body">
@@ -525,14 +560,6 @@ export function Admin({
                         }}
                       />
                     </div>
-                    {project.collection_url && (
-                      <button
-                        className="quiet-button"
-                        onClick={() => setTool({ kind: "files", project })}
-                      >
-                        Change upload destination
-                      </button>
-                    )}
                     {outstanding
                       .filter((event) => event.project_id === project.id)
                       .map((event) => (
@@ -546,11 +573,6 @@ export function Admin({
                           {eventLabels[event.kind]} · Check email
                         </button>
                       ))}
-                    {notice && (
-                      <p role="status" className="fine">
-                        {notice}
-                      </p>
-                    )}
                     <div className="desk-resources">
                       <ProjectPayment key={project.id} project={project} />
                       {webLink(project.nas_link) && (
@@ -571,6 +593,18 @@ export function Admin({
                       )}
                     </div>
                   </div>
+                  <ProjectArchiveControl
+                    key={"archive-" + project.id}
+                    projectId={project.id}
+                    archived={Boolean(project.archived)}
+                    onMoved={() =>
+                      setNotice(
+                        project.archived
+                          ? "Project restored to Active."
+                          : "Project moved to Archived.",
+                      )
+                    }
+                  />
                   <ProofPanel key={project.id} projectId={project.id} studio />
                   <div className="desk-conversation">
                     <div>
@@ -591,9 +625,17 @@ export function Admin({
               ) : (
                 <div className="desk-sheet desk-placeholder">
                   <Icon name="film" size={28} />
-                  <h3>Your first project</h3>
+                  <h3>
+                    {archivedFolder
+                      ? "Project archive"
+                      : projects.length
+                        ? "No active projects"
+                        : "Your first project"}
+                  </h3>
                   <p>
-                    Create a client studio project or a one-off password link.
+                    {archivedFolder
+                      ? "Projects move here automatically once delivered and paid."
+                      : "Create a client studio project or a one-off password link."}
                   </p>
                 </div>
               )}
@@ -729,87 +771,17 @@ export function Admin({
       )}
 
       {section === "Inquiries" && (
-        <section aria-labelledby="desk-inquiries">
-          <div className="desk-section-head">
-            <h2 id="desk-inquiries">Project inquiries</h2>
-          </div>
-          <div className="desk-sheet desk-leads">
-            {leads.map((l) => (
-              <details key={l.id}>
-                <summary>
-                  <span>
-                    <strong>{l.name}</strong>
-                    <small>
-                      {[l.service, l.location].filter(Boolean).join(" · ")}
-                    </small>
-                  </span>
-                  <time dateTime={l.created_at}>
-                    {dateFormat.format(new Date(l.created_at))}
-                  </time>
-                </summary>
-                <div className="desk-lead-body">
-                  <dl className="desk-facts">
-                    <div>
-                      <dt>Email</dt>
-                      <dd>
-                        <a href={"mailto:" + l.email}>{l.email}</a>
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Phone</dt>
-                      <dd>
-                        <PhoneField kind="inquiry" id={l.id} phone={l.phone} />
-                      </dd>
-                    </div>
-                    {l.date && (
-                      <div>
-                        <dt>Shoot date</dt>
-                        <dd>{l.date}</dd>
-                      </div>
-                    )}
-                    {l.budget && (
-                      <div>
-                        <dt>Budget</dt>
-                        <dd>{l.budget}</dd>
-                      </div>
-                    )}
-                  </dl>
-                  {l.details && <p className="desk-description">{l.details}</p>}
-                  <div className="desk-actions">
-                    <a className="button ink small" href={"mailto:" + l.email}>
-                      Reply by email
-                    </a>
-                    <button
-                      className="button outline small"
-                      onClick={() =>
-                        startInvite({
-                          name: l.name,
-                          email: l.email,
-                          phone: l.phone,
-                        })
-                      }
-                    >
-                      Invite this client
-                    </button>
-                    <button
-                      className="quiet-button"
-                      onClick={() =>
-                        setTool({ kind: "share", contact: l.name })
-                      }
-                    >
-                      New one-off project
-                    </button>
-                  </div>
-                </div>
-              </details>
-            ))}
-            {!leads.length && (
-              <p className="desk-empty">
-                New booking requests will appear here.
-              </p>
-            )}
-          </div>
-        </section>
+        <InquiryInbox
+          leads={leads}
+          onInvite={(lead) =>
+            startInvite({
+              name: lead.name,
+              email: lead.email,
+              phone: lead.phone,
+            })
+          }
+          onShare={(lead) => setTool({ kind: "share", contact: lead.name })}
+        />
       )}
 
       <section aria-labelledby="desk-messages" hidden={section !== "Messages"}>
@@ -1017,6 +989,7 @@ export function Admin({
               onClose={closeTool}
               onCreated={(id, pid) => {
                 setClientId(id);
+                setArchivedFolder(false);
                 setProjectId(pid);
                 setProjectSearch("");
                 setSection("Projects");

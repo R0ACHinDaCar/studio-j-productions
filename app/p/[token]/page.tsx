@@ -1,3 +1,4 @@
+import "@/app/client-access.css";
 import { ProofPanel } from "@/components/ProofPanel";
 import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
@@ -33,6 +34,9 @@ export default async function GuestProject({
     project = await sharedProject(token);
   if (!project)
     return <PasswordGate token={token} notice={(await searchParams).notice} />;
+  const cover = project.hasCover
+    ? "/p/" + token + "/cover"
+    : webLink(project.legacyCover);
   const files = webLink(project.files),
     invoice = project.hasInvoiceFile
       ? "/p/" + token + "/invoice"
@@ -50,6 +54,14 @@ export default async function GuestProject({
         </form>
       </header>
       <section className="workspace-card">
+        {cover && (
+          <img
+            className="guest-cover"
+            src={cover}
+            alt=""
+            referrerPolicy="no-referrer"
+          />
+        )}
         <span className="status-chip">{project.status}</span>
         {project.completionDate && (
           <p className="completion-date">

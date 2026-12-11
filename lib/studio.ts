@@ -89,7 +89,7 @@ export const services = [
     name: "Events",
     description: "The room, the crowd, and the moments between them.",
     details:
-      "Coverage for conferences, private celebrations, and live performances.",
+      "Wedding videos from the ceremony through the send-off, plus coverage for conferences, private celebrations, and live performances.",
     image: "night-to-shine-celebration.webp",
   },
   {
@@ -129,7 +129,7 @@ export const upgrades = [
 
 export type Client = { id: string; name: string; email: string; phone?: string | null };
 export const projectFields =
-  "id,client_id,title,status,description,nas_link,invoice_link,invoice_path,amount_due_cents,invoice_paid,paid_on,completion_date,collection_url,thumbnail_url";
+  "id,client_id,title,status,description,nas_link,invoice_link,invoice_path,amount_due_cents,invoice_paid,paid_on,completion_date,collection_url,cover_path,thumbnail_url";
 export type Project = {
   id: string;
   client_id: string;
@@ -145,7 +145,9 @@ export type Project = {
   completion_date: string | null;
   collection_url: string | null;
   thumbnail_url: string | null;
+  cover_path: string | null;
 };
+export type DeskProject = Project & { archived: boolean };
 export type Note = {
   id: string;
   project_id: string;
@@ -154,6 +156,8 @@ export type Note = {
   created_at: string;
 };
 export type Lead = {
+  archived_at?: string | null;
+  brief?: unknown;
   id: string;
   name: string;
   email: string;
@@ -174,6 +178,12 @@ const usd = new Intl.NumberFormat("en-US", {
 
 export function formatAmountDue(cents: number) {
   return usd.format(cents / 100);
+}
+
+export function projectCoverHref(project: Project) {
+  if (!project.cover_path) return webLink(project.thumbnail_url);
+  const version = project.cover_path.slice(project.cover_path.lastIndexOf("/") + 1);
+  return "/portal/projects/" + encodeURIComponent(project.id) + "/cover?v=" + encodeURIComponent(version);
 }
 
 export function projectInvoiceHref(project: Project) {
