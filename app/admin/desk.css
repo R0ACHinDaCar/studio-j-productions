@@ -267,10 +267,19 @@
 .desk-resources a:hover {
   text-decoration: underline;
 }
+.desk-payment {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-right: auto;
+}
+.desk-payment .form-error {
+  flex-basis: 100%;
+}
 .desk-balance {
   display: grid;
   gap: 0.15rem;
-  margin-right: auto;
 }
 .desk-balance span {
   color: var(--muted);

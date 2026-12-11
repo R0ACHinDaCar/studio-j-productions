@@ -131,11 +131,18 @@ export async function saveProject(
     write = previousPath
       ? write.eq("invoice_path", previousPath)
       : write.is("invoice_path", null);
-  if (editing && changeAmount && previousAmount !== undefined)
-    write =
-      previousAmount === null
-        ? write.is("amount_due_cents", null)
-        : write.eq("amount_due_cents", previousAmount);
+  if (editing && changeAmount) {
+    // An older form predates explicit payment status and can only edit unpaid balances.
+    write = write.eq(
+      "invoice_paid",
+      form.get("previousInvoicePaid") === "true",
+    );
+    if (previousAmount !== undefined)
+      write =
+        previousAmount === null
+          ? write.is("amount_due_cents", null)
+          : write.eq("amount_due_cents", previousAmount);
+  }
   const result = await write.select("id").maybeSingle();
   let committed = !!result.data;
   if (!committed) {
@@ -178,6 +185,55 @@ export async function saveProject(
   }
   if (committed && editing && changePdf && previousPath)
     await invoices.remove([previousPath]);
+  revalidatePath("/admin");
+  revalidatePath("/portal");
+  return { ok: true };
+}
+
+export async function markProjectPaid(
+  projectId: string,
+  clientId: string,
+  expectedDue: number | null,
+): Promise<Result> {
+  const { db } = await member(true);
+  if (
+    !uuid.test(projectId) ||
+    !uuid.test(clientId) ||
+    (expectedDue !== null &&
+      (!Number.isSafeInteger(expectedDue) ||
+        expectedDue < 0 ||
+        expectedDue > 99_999_999_999))
+  )
+    return { error: "Reopen the project and try again." };
+
+  const projects = db.from("projects");
+  const update = projects
+    .update({ invoice_paid: true, amount_due_cents: 0 })
+    .eq("id", projectId)
+    .eq("client_id", clientId)
+    .eq("invoice_paid", false);
+  const matched =
+    expectedDue === null
+      ? update.is("amount_due_cents", null)
+      : update.eq("amount_due_cents", expectedDue);
+  const result = await matched.select("id").maybeSingle();
+  if (!result.data) {
+    // Handle a retry after a successful write without clearing a newly issued balance.
+    const current = await projects
+      .select("invoice_paid,amount_due_cents")
+      .eq("id", projectId)
+      .eq("client_id", clientId)
+      .maybeSingle();
+    if (current.error || (result.error && !current.data?.invoice_paid))
+      return { error: "Couldn’t confirm payment. Please try again." };
+    if (!current.data?.invoice_paid || current.data.amount_due_cents !== 0) {
+      revalidatePath("/admin");
+      return {
+        error:
+          "The billing details changed. Review the current balance before marking it paid.",
+      };
+    }
+  }
   revalidatePath("/admin");
   revalidatePath("/portal");
   return { ok: true };

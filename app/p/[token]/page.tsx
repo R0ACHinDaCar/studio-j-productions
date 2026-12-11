@@ -2,6 +2,7 @@ import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
 import { Icon } from "@/components/Icon";
 import { ProjectBalance } from "@/components/ProjectBalance";
+import { InvoiceResource } from "@/components/InvoiceResource";
 import { webLink } from "@/lib/studio";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -71,17 +72,7 @@ export default async function GuestProject({
         {project.amountDueCents != null && (
           <ProjectBalance cents={project.amountDueCents} />
         )}
-        {invoice && (
-          <a
-            className="resource-link"
-            target="_blank"
-            rel="noopener noreferrer"
-            href={invoice}
-          >
-            <Icon name="invoice" />
-            View invoice
-          </a>
-        )}
+        <InvoiceResource href={invoice} paid={project.invoicePaid} />
       </section>
     </main>
   );

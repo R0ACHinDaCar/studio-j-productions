@@ -350,6 +350,14 @@
 .resource-link:hover {
   background: var(--sand);
 }
+.payment-status {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.invoice-paid {
+  margin-inline-start: auto;
+}
 .project-balance {
   display: flex;
   align-items: baseline;

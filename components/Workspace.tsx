@@ -4,6 +4,7 @@ import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
 import { ProjectBalance } from "./ProjectBalance";
+import { InvoiceResource } from "./InvoiceResource";
 import {
   type Client,
   type Note,
@@ -173,17 +174,8 @@ export function Workspace({
                   <Icon name="file" /> Open project files
                 </a>
               )}
-              {invoice && (
-                <a
-                  className="resource-link"
-                  href={invoice}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon name="invoice" /> View invoice
-                </a>
-              )}
-              {!files && !invoice && (
+              <InvoiceResource href={invoice} paid={project.invoice_paid} />
+              {!files && !invoice && !project.invoice_paid && (
                 <p className="muted">
                   Your review links, final files, and invoice will appear here
                   as Jake shares them.

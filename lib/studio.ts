@@ -129,7 +129,7 @@ export const upgrades = [
 
 export type Client = { id: string; name: string; email: string };
 export const projectFields =
-  "id,client_id,title,status,description,nas_link,invoice_link,invoice_path,amount_due_cents,thumbnail_url";
+  "id,client_id,title,status,description,nas_link,invoice_link,invoice_path,amount_due_cents,invoice_paid,thumbnail_url";
 export type Project = {
   id: string;
   client_id: string;
@@ -140,6 +140,7 @@ export type Project = {
   invoice_link: string | null;
   invoice_path: string | null;
   amount_due_cents: number | null;
+  invoice_paid: boolean;
   thumbnail_url: string | null;
 };
 export type Note = {

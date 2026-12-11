@@ -25,6 +25,8 @@ A preview of the URL cannot consume it. Supabase checks the token when the clien
 
 In **Projects**, open **Edit project** to upload an invoice PDF (up to 3 MiB) and enter the amount due in USD. Clients can open the PDF in their personal studio. A saved amount of zero displays as $0.00. Existing invoice links also work, and an uploaded PDF takes priority.
 
+When a payment arrives, select the project and choose **Mark as paid**. This sets its balance to $0.00 and shows **Paid** beside the invoice. Entering a new amount due reopens billing for that project. Password-protected links show payment status when invoice sharing is enabled.
+
 ## Hosting
 
 The public domain is `www.studiojproductions.net`. The `studio-invite` and `project-access` Supabase Edge Functions deploy separately from Vercel. Their source is under `supabase/functions`. Studio operations require the owner’s confirmed Supabase identity. The service-role key stays in the functions’ environment. The web app uses the public Supabase key and existing row-level policies. The database migrations under `supabase/migrations` configure password sharing, project balances, and private invoice storage. Both functions verify their own access requirements, as configured in `supabase/config.toml`.

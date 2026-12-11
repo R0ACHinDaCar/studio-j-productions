@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useActionState,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -13,11 +14,13 @@ import {
   type Lead,
   type Note,
   type Project,
+  type Result,
   formatAmountDue,
   projectInvoiceHref,
   webLink,
 } from "@/lib/studio";
 import { SignOut } from "./Auth";
+import { markProjectPaid } from "@/app/admin/actions";
 import { Icon } from "./Icon";
 import { InviteForm, type Recipient } from "./InviteForm";
 import { ProjectEditor } from "./ProjectEditor";
@@ -127,6 +130,52 @@ function ListRow({
         </span>
       )}
     </button>
+  );
+}
+
+function ProjectPayment({ project }: { project: Project }) {
+  const [result, action, pending] = useActionState(
+    async (): Promise<Result> => {
+      try {
+        return await markProjectPaid(
+          project.id,
+          project.client_id,
+          project.amount_due_cents,
+        );
+      } catch {
+        return { error: "Couldn’t confirm payment. Please try again." };
+      }
+    },
+    {},
+  );
+
+  return (
+    <form className="desk-payment" action={action}>
+      <p className="desk-balance">
+        <span>Amount due</span>
+        <strong>
+          {project.amount_due_cents == null
+            ? "Not set"
+            : formatAmountDue(project.amount_due_cents)}
+        </strong>
+      </p>
+      <span
+        role="status"
+        className={project.invoice_paid ? "status-chip" : "sr-only"}
+      >
+        {project.invoice_paid ? "Paid" : ""}
+      </span>
+      {!project.invoice_paid && (
+        <button className="button outline small" disabled={pending}>
+          {pending ? "Marking as paid…" : "Mark as paid"}
+        </button>
+      )}
+      {result.error && !project.invoice_paid && (
+        <p className="form-error" role="alert">
+          {result.error}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -384,40 +433,25 @@ export function Admin({
                         {notice}
                       </p>
                     )}
-                    {(webLink(project.nas_link) ||
-                      invoiceHref ||
-                      project.amount_due_cents != null) && (
-                      <div className="desk-resources">
-                        {project.amount_due_cents != null && (
-                          <p className="desk-balance">
-                            <span>Amount due</span>
-                            <strong>
-                              {formatAmountDue(project.amount_due_cents)}
-                            </strong>
-                          </p>
-                        )}
-                        {webLink(project.nas_link) && (
-                          <a
-                            href={webLink(project.nas_link)!}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Icon name="file" />
-                            Project files<span aria-hidden="true">↗</span>
-                          </a>
-                        )}
-                        {invoiceHref && (
-                          <a
-                            href={invoiceHref}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <Icon name="invoice" />
-                            Invoice<span aria-hidden="true">↗</span>
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    <div className="desk-resources">
+                      <ProjectPayment key={project.id} project={project} />
+                      {webLink(project.nas_link) && (
+                        <a
+                          href={webLink(project.nas_link)!}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          <Icon name="file" />
+                          Project files<span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                      {invoiceHref && (
+                        <a href={invoiceHref} target="_blank" rel="noreferrer">
+                          <Icon name="invoice" />
+                          Invoice<span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
                   <div className="desk-conversation">
                     <div>

@@ -32,6 +32,7 @@ export function ProjectEditor({
     if (project) {
       data.set("previousInvoicePath", project.invoice_path ?? "");
       data.set("previousAmountDue", amountForInput(project.amount_due_cents));
+      data.set("previousInvoicePaid", String(project.invoice_paid === true));
       if (data.get("invoice") === (project.invoice_link ?? ""))
         data.delete("invoice");
     }
