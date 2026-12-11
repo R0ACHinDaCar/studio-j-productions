@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   type Client,
@@ -135,6 +141,7 @@ export function Admin({
 }) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("Projects");
+  const sectionsRef = useRef<HTMLElement>(null);
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [clientId, setClientId] = useState(
     projects[0]?.client_id ?? clients[0]?.id ?? "",
@@ -184,6 +191,30 @@ export function Admin({
   const clientProjects = projects.filter((p) => p.client_id === client?.id);
   const closeTool = () => setTool(null);
 
+  useLayoutEffect(() => {
+    const nav = sectionsRef.current!;
+    const active = nav.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]',
+    )!;
+    function alignUnderline() {
+      const bar = nav.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      nav.style.setProperty(
+        "--underline-transform",
+        `translate(${tab.left - bar.left}px, ${tab.bottom - bar.top}px) scaleX(${tab.width})`,
+      );
+      nav.dataset.underlineReady = "";
+    }
+    alignUnderline();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(alignUnderline);
+    observer.observe(nav);
+    nav
+      .querySelectorAll("button")
+      .forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [section]);
+
   function openProject(p: Project) {
     setProjectId(p.id);
     setClientId(p.client_id);
@@ -224,7 +255,11 @@ export function Admin({
         </div>
         <SignOut />
       </header>
-      <nav className="desk-sections" aria-label="Studio sections">
+      <nav
+        ref={sectionsRef}
+        className="desk-sections"
+        aria-label="Studio sections"
+      >
         {sections.map((name) => (
           <button
             key={name}
