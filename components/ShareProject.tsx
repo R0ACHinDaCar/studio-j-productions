@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { DeliveryFields } from "./DeliveryFields";
 import { shareSettings } from "@/app/admin/sharing";
 import { origin, type Project } from "@/lib/studio";
 import { Icon } from "./Icon";
@@ -79,6 +80,8 @@ export function ShareProject({
               contact: String(form.get("contact") ?? ""),
               title: String(form.get("title") ?? ""),
               files: String(form.get("files") ?? ""),
+              photos: String(form.get("photos") ?? ""),
+              video: String(form.get("video") ?? ""),
             }
           : {}),
       });
@@ -286,10 +289,7 @@ export function ShareProject({
                   <input name="title" required maxLength={160} />
                 </label>
               </div>
-              <label className="field">
-                Project files link <span className="optional">Optional</span>
-                <input name="files" type="url" maxLength={2000} />
-              </label>
+              <DeliveryFields />
             </>
           )}
           {project && (

@@ -1,6 +1,7 @@
-import { projectTypesFor } from "@/lib/project-types";
+import { customService, readCustomBrief } from "@/lib/custom-brief";
+import { inquirySubjects, projectTypesFor } from "@/lib/project-types";
 import { createClient } from "@supabase/supabase-js";
-import { services, formats, upgrades } from "@/lib/studio";
+import { formats, upgrades } from "@/lib/studio";
 import {
   projectEstimate,
   estimateSummary,
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     !name ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     !location ||
-    !services.some((s) => s.name === service)
+    !inquirySubjects.some((s) => s.name === service)
   )
     return fail("Enter your name, email, service, and shoot location.", 400);
   const format = formats.includes(body.format) ? body.format : "";
@@ -66,6 +67,24 @@ export async function POST(req: Request) {
       (estimate && (projectType === "Wedding") !== estimate.wedding))
   )
     return fail("Choose a project type for this service.", 400);
+  const personalQuote = service === customService;
+  const custom = personalQuote
+    ? readCustomBrief(body.customBrief, projectType)
+    : null;
+  if (
+    (personalQuote && (!custom || body.estimate !== undefined)) ||
+    (!personalQuote && body.customBrief !== undefined)
+  )
+    return fail("Check your project details before requesting a quote.", 400);
+  if (
+    body.additionalRequest !== undefined &&
+    (typeof body.additionalRequest !== "string" ||
+      body.additionalRequest.length > 600)
+  )
+    return fail("Keep additional deliverables under 600 characters.", 400);
+  const additionalRequest = personalQuote
+    ? ""
+    : clean(body.additionalRequest, 600);
   const direction = clean(body.direction, 100);
   const lead = {
     id,
@@ -86,11 +105,18 @@ export async function POST(req: Request) {
       extras,
       tier: estimate?.tier,
       range: estimate?.range,
-      coverage: estimate?.coverageLabel,
-      deliverables: estimate?.deliverables,
+      coverage: custom?.coverage || estimate?.coverageLabel,
+      deliverables: custom?.outputs || estimate?.deliverables,
+      ...(custom && {
+        quote: "Personal quote",
+        request: custom.request,
+        timing: custom.timing,
+      }),
+      ...(additionalRequest && { additionalRequest }),
     },
     budget:
       [
+        custom && "Personal quote requested",
         estimate && "Planning estimate: " + estimateSummary(estimate),
         format && "Format: " + format,
         ...extras,
@@ -131,6 +157,14 @@ export async function POST(req: Request) {
             location,
             lead.date,
             lead.budget,
+            custom?.outputs.length &&
+              "Requested outputs: " + custom.outputs.join(" · "),
+            custom?.request && "Project idea: " + custom.request,
+            custom?.coverage && "Time on site: " + custom.coverage,
+            custom?.timing && "Delivery timing: " + custom.timing,
+            additionalRequest &&
+              "Additional deliverables (quote separately): " +
+                additionalRequest,
             lead.details,
           ]
             .filter(Boolean)

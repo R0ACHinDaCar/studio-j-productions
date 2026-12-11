@@ -97,15 +97,12 @@ export function CoverField({
         onChange={async (e) => {
           const element = e.currentTarget;
           const file = element.files?.[0];
+          if (!file) return;
           const job = ++serial.current;
           element.setCustomValidity("");
           setSelected(null);
           setRemove(false);
-          onChange(null, !!file);
-          if (!file) {
-            setFeedback("");
-            return;
-          }
+          onChange(null, true);
           setFeedback("Preparing photo…");
           try {
             const photo = await resizePhoto(file);

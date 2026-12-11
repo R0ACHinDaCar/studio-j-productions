@@ -5,6 +5,8 @@ export type SharedProject = {
   status: string;
   description: string | null;
   files: string | null;
+  photos: string | null;
+  video: string | null;
   invoice: string | null;
   hasInvoiceFile: boolean;
   hasCover: boolean;

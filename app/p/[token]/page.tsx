@@ -1,8 +1,9 @@
 import "@/app/client-access.css";
+import { deliveryLinks } from "@/lib/delivery";
+import { DeliveryResources } from "@/components/DeliveryResources";
 import { ProofPanel } from "@/components/ProofPanel";
 import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
-import { Icon } from "@/components/Icon";
 import { ProjectBalance } from "@/components/ProjectBalance";
 import { InvoiceResource } from "@/components/InvoiceResource";
 import { formatDate } from "@/lib/project-dates";
@@ -37,7 +38,7 @@ export default async function GuestProject({
   const cover = project.hasCover
     ? "/p/" + token + "/cover"
     : webLink(project.legacyCover);
-  const files = webLink(project.files),
+  const files = deliveryLinks(project.photos, project.video, project.files),
     invoice = project.hasInvoiceFile
       ? "/p/" + token + "/invoice"
       : webLink(project.invoice);
@@ -75,16 +76,8 @@ export default async function GuestProject({
           <p className="guest-description">{project.description}</p>
         )}
         <h2>Project files</h2>
-        {files ? (
-          <a
-            className="resource-link"
-            href={files}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="file" />
-            Open project files
-          </a>
+        {files.length ? (
+          <DeliveryResources links={files} />
         ) : (
           <p className="muted">
             Jake will add your files here when they’re ready.

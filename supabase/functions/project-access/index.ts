@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.0";
+import { deliveryUrl } from "./delivery-url.ts";
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -21,7 +22,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return reply(405, { error: "Use POST." });
   try {
     const raw = await request.text();
-    if (raw.length > 6000) return reply(400, { error: "Invalid request." });
+    if (raw.length > 9000) return reply(400, { error: "Invalid request." });
     const input = JSON.parse(raw);
     if (!input || typeof input !== "object")
       return reply(400, { error: "Invalid request." });
@@ -177,29 +178,37 @@ Deno.serve(async (request) => {
           return reply(400, {
             error: "Enter a client name and project title.",
           });
-        if (input.files) {
-          try {
-            const url = new URL(input.files);
-            if (
-              !["http:", "https:"].includes(url.protocol) ||
-              url.href.length > 2000
-            )
-              throw 0;
-          } catch {
-            return reply(400, { error: "Enter a complete file link." });
-          }
+        for (const field of ["files", "photos", "video"]) {
+          const value = input[field];
+          if (value == null || value === "") continue;
+          const url = deliveryUrl(value);
+          if (!url)
+            return reply(400, {
+              error:
+                "Enter a complete http or https delivery link without a username or password.",
+            });
+          input[field] = url;
         }
       }
     }
-    const { data, error } = await db.rpc("studio_manage_share", {
-      p_action: input.action,
-      p_project: input.projectId,
-      p_password: input.password ?? null,
-      p_invoice: input.invoice === true,
-      p_contact: input.contact ?? null,
-      p_title: input.title ?? null,
-      p_files: input.files ?? null,
-    });
+    const creatingWithMedia =
+      input.action === "set" &&
+      input.contact != null &&
+      (input.photos || input.video);
+    const { data, error } = await db.rpc(
+      creatingWithMedia ? "studio_create_media_share" : "studio_manage_share",
+      {
+        p_project: input.projectId,
+        p_password: input.password ?? null,
+        p_invoice: input.invoice === true,
+        p_contact: input.contact ?? null,
+        p_title: input.title ?? null,
+        p_files: input.files || null,
+        ...(creatingWithMedia
+          ? { p_photos: input.photos || null, p_video: input.video || null }
+          : { p_action: input.action }),
+      },
+    );
     if (error)
       return reply(503, {
         error: "Couldn’t update project sharing. Please try again.",

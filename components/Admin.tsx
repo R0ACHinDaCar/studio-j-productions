@@ -1,5 +1,7 @@
 "use client";
 
+import { deliveryLinks } from "@/lib/delivery";
+import { DeliveryResources } from "./DeliveryResources";
 import { ProjectArchiveControl } from "./ProjectArchiveControl";
 import { InquiryInbox } from "./InquiryInbox";
 import { ProofPanel } from "./ProofPanel";
@@ -22,7 +24,6 @@ import {
   formatAmountDue,
   projectInvoiceHref,
   projectCoverHref,
-  webLink,
 } from "@/lib/studio";
 import { SignOut } from "./Auth";
 import { markProjectPaid } from "@/app/admin/actions";
@@ -87,7 +88,10 @@ function ToolDialog({
       ref={ref}
       className="desk-dialog"
       aria-label={label}
-      onCancel={close}
+      onCancel={(event) => {
+        // Canceling a nested file chooser also bubbles a cancel event here.
+        if (event.target === event.currentTarget) close();
+      }}
     >
       {children}
     </dialog>
@@ -575,16 +579,13 @@ export function Admin({
                       ))}
                     <div className="desk-resources">
                       <ProjectPayment key={project.id} project={project} />
-                      {webLink(project.nas_link) && (
-                        <a
-                          href={webLink(project.nas_link)!}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          <Icon name="file" />
-                          Project files<span aria-hidden="true">↗</span>
-                        </a>
-                      )}
+                      <DeliveryResources
+                        links={deliveryLinks(
+                          project.photo_link,
+                          project.video_link,
+                          project.nas_link,
+                        )}
+                      />
                       {invoiceHref && (
                         <a href={invoiceHref} target="_blank" rel="noreferrer">
                           <Icon name="invoice" />

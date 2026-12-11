@@ -72,7 +72,7 @@ function InquiryCard({
           <small>{title}</small>
         </span>
         <span className="inquiry-summary-meta">
-          {brief.range && <b>{brief.range}</b>}
+          {(brief.range || brief.quote) && <b>{brief.range || brief.quote}</b>}
           <time dateTime={lead.created_at}>
             Received {receivedDate.format(new Date(lead.created_at))}
           </time>
@@ -85,10 +85,17 @@ function InquiryCard({
           <Fact label="Package">{brief.tier}</Fact>
           <Fact label="Estimated price">{brief.range}</Fact>
           <Fact label="Coverage">{brief.coverage}</Fact>
+          <Fact label="Delivery timing">{brief.timing}</Fact>
           <Fact label="Format">{brief.format}</Fact>
           <Fact label="Creative direction">{brief.direction}</Fact>
           <Fact label="Budget">{brief.budget}</Fact>
         </dl>
+        {brief.request && (
+          <div className="inquiry-group">
+            <h3>Project idea</h3>
+            <p>{brief.request}</p>
+          </div>
+        )}
         {brief.deliverables.length > 0 && (
           <div className="inquiry-group">
             <h3>Requested deliverables</h3>
@@ -97,6 +104,12 @@ function InquiryCard({
                 <li key={index}>{item}</li>
               ))}
             </ul>
+          </div>
+        )}
+        {brief.additionalRequest && (
+          <div className="inquiry-group">
+            <h3>Additional deliverables to quote</h3>
+            <p>{brief.additionalRequest}</p>
           </div>
         )}
         {brief.extras.length > 0 && (

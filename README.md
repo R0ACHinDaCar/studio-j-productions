@@ -8,7 +8,7 @@ Use Node 22 or newer. Run `npm ci`, set the variables listed in `.env.example`, 
 
 ## Invite a client
 
-For a single job, choose **New one-off project** at `/admin`, enter the client name and project title, and set a project password. The file link is optional. Copy the project link and share its password separately. The client can open that one project without an account or email address.
+For a single job, choose **New one-off project** at `/admin`, enter the client name and project title, and set a project password. Add a photo gallery, a video delivery link, or a shared folder when the files are ready. Copy the project link and share its password separately. The client can open that one project without an account or email address.
 
 To share an existing project, select it and choose **Share project**. Enable **Share invoice and amount due** to include billing on that link. You can also replace the link and password or turn access off. New visits require the project password. A successful unlock lasts up to eight hours on that browser. Changing or revoking the link invalidates existing sessions. External links keep their own access settings.
 
@@ -35,7 +35,7 @@ Adding a project to an account, changing its status, or choosing **Request files
 
 ## Review proofs and final files
 
-Upload a browser-playable H.264 MP4 in **Review proof**. The shorter video dimension can be up to 720 pixels and the file can be up to 50 MB. The client can watch the proof and leave a timestamped note in their studio or on their unlocked project link. Replacing the proof preserves earlier feedback for the studio. Keep the 4K download in **Project files link**.
+Upload a browser-playable H.264 MP4 in **Review proof**. The shorter video dimension can be up to 720 pixels and the file can be up to 50 MB. The client can watch the proof and leave a timestamped note in their studio or on their unlocked project link. Replacing the proof preserves earlier feedback for the studio. Paste the NAS link for the 4K download into **Video delivery link**. Add a gallery or folder under **Photo delivery link** when the project also includes photography. Clients can open each delivery from their personal studio or an unlocked project link.
 
 ## Hosting
 

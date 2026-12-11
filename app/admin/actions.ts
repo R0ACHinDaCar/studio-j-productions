@@ -1,6 +1,7 @@
 "use server";
 import { coverBucket, maxCoverBytes, coverPathPattern } from "@/lib/cover";
 import { validCoverJpeg } from "@/lib/cover-upload";
+import { deliveryUrl } from "@/lib/delivery";
 import { revalidatePath } from "next/cache";
 import { deliverClientEvent } from "@/lib/send-client-event";
 import { member } from "@/lib/session";
@@ -83,10 +84,17 @@ export async function saveProject(
   if (noticeId && !uuid.test(noticeId))
     return { error: "Reopen this editor and try again." };
   let createNotice = Boolean(noticeId && changeStatus);
-  const files = field("files", 2000),
+  const files = String(form.get("files") ?? "").trim(),
+    photos = String(form.get("photos") ?? "").trim(),
+    video = String(form.get("video") ?? "").trim(),
     invoice = field("invoice", 2000),
     thumbnail = field("thumbnail", 2000);
-  if ([files, invoice, thumbnail].some((value) => value && !webLink(value)))
+  if ([photos, video, files].some((link) => link && !deliveryUrl(link)))
+    return {
+      error:
+        "Enter a complete http or https delivery link without a username or password (up to 2,000 characters).",
+    };
+  if ([invoice, thumbnail].some((value) => value && !webLink(value)))
     return { error: "Enter a complete http or https link." };
   const amount = parseAmountDue(form.get("amountDue"));
   const previousAmount = parseAmountDue(form.get("previousAmountDue"));
@@ -211,7 +219,9 @@ export async function saveProject(
     title,
     ...(changeStatus && { status }),
     description: field("description", 4000) || null,
-    nas_link: files || null,
+    ...(form.has("files") && { nas_link: deliveryUrl(files) }),
+    ...(form.has("photos") && { photo_link: deliveryUrl(photos) }),
+    ...(form.has("video") && { video_link: deliveryUrl(video) }),
     ...(form.has("invoice") && { invoice_link: invoice || null }),
     ...(changeCover
       ? { thumbnail_url: null }
@@ -237,6 +247,17 @@ export async function saveProject(
   // A stale editor must never detach a newer invoice or overwrite a revised balance.
   if (editing && changeStatus && previousStatus)
     write = write.eq("status", previousStatus);
+  if (editing) {
+    for (const [formKey, column] of [
+      ["photos", "photo_link"],
+      ["video", "video_link"],
+      ["files", "nas_link"],
+    ]) {
+      if (!form.has(formKey) || !form.has("previous_" + formKey)) continue;
+      const previous = field("previous_" + formKey, 2000);
+      write = previous ? write.eq(column, previous) : write.is(column, null);
+    }
+  }
   if (editing && form.has("completionDate")) {
     const previous = field("previous_completionDate");
     write = previous
@@ -280,7 +301,7 @@ export async function saveProject(
     // A retry can see a duplicate ID, or a connection can drop after the write commits.
     const { data: saved } = await projects
       .select(
-        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path,paid_on,completion_date,cover_path",
+        "title,status,description,nas_link,photo_link,video_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path,paid_on,completion_date,cover_path",
       )
       .eq("id", id)
       .eq("client_id", clientId)

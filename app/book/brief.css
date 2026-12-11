@@ -39,7 +39,7 @@
   transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .print-mast,
-.print-credit {
+.print-credit .print-line-content {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -188,6 +188,16 @@
   font: 400 clamp(2.1rem, 4vw, 4.35rem)/1 var(--serif);
   letter-spacing: -0.07em;
   margin-bottom: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.print-line {
+  box-sizing: content-box;
+  height: var(--line-height, auto);
+  overflow: clip;
+  overflow-clip-margin: 2px;
+}
+.print-type .print-line-content > span {
+  display: block;
   animation: print-in 0.35s ease-out both;
 }
 .print-type em {
@@ -462,9 +472,11 @@
     margin: 0.2rem 0;
   }
   .print-credit {
+    padding-top: 0.25rem;
+  }
+  .print-credit .print-line-content {
     font-size: 0.75rem;
     display: block;
-    padding-top: 0.25rem;
   }
   .print-credit span {
     display: block;
@@ -498,8 +510,19 @@
   .brief-choice {
     transition: none !important;
   }
-  .print-type {
+  .print-type .print-line-content > span {
     animation: none;
+  }
+}
+
+@media (min-width: 661px) {
+  .print-stage {
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .print-line {
+    transition: height 0.48s cubic-bezier(0.22, 0.8, 0.22, 1);
   }
 }
 
@@ -652,3 +675,14 @@
     }
   }
 }
+
+.brief-choice-other {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .8rem;
+  padding-right: 2.2rem;
+}
+.brief-choice-other .brief-tile { margin: 0; }
+.custom-timing { margin-top: 1rem; }

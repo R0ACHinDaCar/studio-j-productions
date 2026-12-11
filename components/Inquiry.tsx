@@ -1,9 +1,20 @@
 "use client";
 import Link from "@/components/RouteMotion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { services, formats, upgrades, studioEmail } from "@/lib/studio";
-import { projectTypesFor } from "@/lib/project-types";
+import type { FormEvent, ReactNode } from "react";
+import { formats, upgrades, studioEmail } from "@/lib/studio";
+import {
+  defaultProjectType,
+  inquirySubjects,
+  projectTypesFor,
+} from "@/lib/project-types";
+import {
+  customService,
+  customOutputs,
+  emptyCustomBrief,
+  undecidedOutput,
+  type CustomBrief,
+} from "@/lib/custom-brief";
 import {
   packageNames,
   planningOptions,
@@ -13,6 +24,11 @@ import {
 import { Icon } from "./Icon";
 
 const treatments = {
+  other: {
+    label: "Other",
+    question: "What kind of work is involved?",
+    caption: "Shape a custom shoot.",
+  },
   events: {
     label: "An event",
     question: "What kind of event?",
@@ -36,7 +52,8 @@ const treatments = {
 };
 type Subject = keyof typeof treatments;
 const moods = ["Cinematic", "High energy", "Candid", "Find it together"];
-const steps = ["Subject", "Shoot", "Estimate", "Handoff"];
+const packageSteps = ["Subject", "Shoot", "Estimate", "Handoff"];
+const customSteps = ["Subject", "Details", "Handoff"];
 const starter = {
   name: "",
   email: "",
@@ -53,6 +70,34 @@ function PrintArt({ version }: { version: Subject | "open" }) {
         <i key={i} style={{ "--ring": i } as React.CSSProperties} />
       ))}
     </span>
+  );
+}
+
+function PrintLine({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  const line = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const outer = line.current;
+    const inner = content.current;
+    if (!outer || !inner || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      outer.style.setProperty("--line-height", entry.contentRect.height + "px");
+    });
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className={className + " print-line"} ref={line}>
+      <div className="print-line-content" ref={content}>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -93,14 +138,16 @@ function ProjectPrint({
           <PrintArt version={subject || "open"} />
           <div className="print-rule" aria-hidden="true" />
         </div>
-        <div className="print-type" key={title}>
-          {title}
-          <em>.</em>
-        </div>
-        <div className="print-credit">
+        <PrintLine className="print-type">
+          <span key={title}>
+            {title}
+            <em>.</em>
+          </span>
+        </PrintLine>
+        <PrintLine className="print-credit">
           <span>{name.trim() ? `For ${name.trim()}` : "Studio copy"}</span>
           <span>{sent ? "Sent to Jake" : `${direction} / ${orientation}`}</span>
-        </div>
+        </PrintLine>
       </div>
     </figure>
   );
@@ -152,8 +199,13 @@ export function Inquiry({
   const [projectType, setProjectType] = useState(
     initialWedding && initialService === "Events"
       ? "Wedding"
-      : projectTypesFor(initialService)[0] || "",
+      : defaultProjectType(initialService),
   );
+  const custom = service === customService;
+  const steps = custom ? customSteps : packageSteps;
+  const handoff = steps.length - 1;
+  const [customBrief, setCustomBrief] = useState<CustomBrief>(emptyCustomBrief);
+  const [additionalRequest, setAdditionalRequest] = useState("");
   const wedding = service === "Events" && projectType === "Wedding";
   const [shootHours, setShootHours] = useState<number | null>(null);
   const [shootDelivery, setShootDelivery] = useState("");
@@ -172,13 +224,20 @@ export function Inquiry({
   const stepPanel = useRef<HTMLDivElement>(null);
   const previousHeight = useRef<number | null>(null);
   const [backwards, setBackwards] = useState(false);
-  const subject = services.find((item) => item.name === service)?.id;
+  const subject = inquirySubjects.find((item) => item.name === service)?.id;
   const options = planningOptions(service, wedding);
   const hours = shootHours ?? options?.hours ?? 1;
   const delivery = shootDelivery || options?.deliveries[0] || "";
   const plan = { pricingVersion, wedding, hours, delivery, tier };
   const estimate = projectEstimate(service, plan);
-  function chooseSubject(next: string, type = projectTypesFor(next)[0] || "") {
+  function chooseSubject(next: string, type = defaultProjectType(next)) {
+    if (next === customService) {
+      const choices = customOutputs(type);
+      setCustomBrief((previous) => ({
+        ...previous,
+        outputs: previous.outputs.filter((output) => choices.includes(output)),
+      }));
+    }
     setService(next);
     setProjectType(type);
     setShootHours(null);
@@ -227,7 +286,18 @@ export function Inquiry({
   async function advance(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sending.current) return;
-    if (step < steps.length - 1) {
+    if (
+      step === 1 &&
+      custom &&
+      !customBrief.outputs.length &&
+      !customBrief.request.trim()
+    ) {
+      setError(
+        "Choose an output, select “Help me choose,” or tell Jake what you have in mind.",
+      );
+      return;
+    }
+    if (step < handoff) {
       move(step + 1);
       return;
     }
@@ -251,7 +321,7 @@ export function Inquiry({
             .filter(Boolean)
             .join("\n\n"),
           service,
-          estimate: plan,
+          ...(custom ? { customBrief } : { estimate: plan, additionalRequest }),
           projectType,
           format,
           upgrades: extras,
@@ -279,7 +349,11 @@ export function Inquiry({
     <div className="brief-desk">
       <ProjectPrint
         subject={subject}
-        projectType={projectType}
+        projectType={
+          custom && projectType === "Still exploring"
+            ? "Custom project"
+            : projectType
+        }
         mood={mood}
         format={format}
         name={contact.name}
@@ -323,11 +397,15 @@ export function Inquiry({
                     <>
                       What are we <em>making?</em>
                     </>
+                  ) : step === 1 && custom ? (
+                    <>
+                      Shape your <em>shoot.</em>
+                    </>
                   ) : step === 1 ? (
                     <>
                       What’s the <em>shoot?</em>
                     </>
-                  ) : step === 2 ? (
+                  ) : !custom && step === 2 ? (
                     <>
                       Your <em>estimate.</em>
                     </>
@@ -344,8 +422,15 @@ export function Inquiry({
                     </p>
                     <fieldset className="brief-subjects">
                       <legend className="sr-only">Choose your subject</legend>
-                      {services.map(({ id, name }) => (
-                        <label key={id} className="brief-choice">
+                      {inquirySubjects.map(({ id, name }) => (
+                        <label
+                          key={id}
+                          className={
+                            id === "other"
+                              ? "brief-choice brief-choice-other"
+                              : "brief-choice"
+                          }
+                        >
                           <input
                             type="radio"
                             name="service"
@@ -388,6 +473,96 @@ export function Inquiry({
                     </div>
                   </>
                 )}
+                {step === 1 && custom && (
+                  <>
+                    <p className="brief-intro">
+                      Pick what you’d like back, or describe something
+                      different.
+                    </p>
+                    <fieldset className="brief-options">
+                      <legend>What would you like to receive?</legend>
+                      <div>
+                        {customOutputs(projectType).map((output) => (
+                          <label className="brief-pill" key={output}>
+                            <input
+                              type="checkbox"
+                              name="customOutput"
+                              value={output}
+                              checked={customBrief.outputs.includes(output)}
+                              onChange={(event) => {
+                                const checked = event.target.checked;
+                                setCustomBrief((previous) => {
+                                  let outputs = previous.outputs.filter(
+                                    (item) =>
+                                      item !== output &&
+                                      (!checked || item !== undecidedOutput),
+                                  );
+                                  if (checked)
+                                    outputs =
+                                      output === undecidedOutput
+                                        ? [output]
+                                        : [...outputs, output];
+                                  return { ...previous, outputs };
+                                });
+                                setError("");
+                              }}
+                            />
+                            <span>{output}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <label className="field">
+                      What do you have in mind?
+                      <textarea
+                        name="customRequest"
+                        rows={2}
+                        maxLength={1200}
+                        placeholder="For example, a short film and a set of portraits for our album release"
+                        value={customBrief.request}
+                        onChange={(e) => {
+                          setCustomBrief({
+                            ...customBrief,
+                            request: e.target.value,
+                          });
+                          setError("");
+                        }}
+                      />
+                    </label>
+                    <div className="two-fields custom-timing">
+                      <label className="field">
+                        Time on site (optional)
+                        <input
+                          name="customCoverage"
+                          maxLength={160}
+                          placeholder="e.g. Two afternoons"
+                          value={customBrief.coverage}
+                          onChange={(e) =>
+                            setCustomBrief({
+                              ...customBrief,
+                              coverage: e.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        When do you need it? (optional)
+                        <input
+                          name="customTiming"
+                          maxLength={160}
+                          placeholder="e.g. By early June"
+                          value={customBrief.timing}
+                          onChange={(e) =>
+                            setCustomBrief({
+                              ...customBrief,
+                              timing: e.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
                 {step === 1 && options && (
                   <>
                     <p className="brief-intro">
@@ -414,27 +589,44 @@ export function Inquiry({
                       value={delivery}
                       select={setShootDelivery}
                     />
-                    <details className="extra-fields brief-direction">
-                      <summary>
-                        Set a creative direction{" "}
-                        <span className="optional">(optional)</span>
-                      </summary>
-                      <ChoiceRow
-                        legend="Mood"
-                        name="mood"
-                        choices={moods}
-                        value={mood}
-                        select={setMood}
+                    <label className="field">
+                      Additional deliverables (optional)
+                      <input
+                        name="additionalRequest"
+                        maxLength={600}
+                        value={additionalRequest}
+                        onChange={(e) => setAdditionalRequest(e.target.value)}
+                        placeholder={
+                          wedding
+                            ? "e.g. Add a photo gallery to our wedding film"
+                            : "e.g. Extra photos or another cut of the film"
+                        }
                       />
-                      <ChoiceRow
-                        legend="Final format"
-                        name="format"
-                        choices={formats}
-                        value={format}
-                        select={setFormat}
-                      />
-                    </details>
+                      <small>Jake quotes custom additions separately.</small>
+                    </label>
                   </>
+                )}
+                {step === 1 && (options || custom) && (
+                  <details className="extra-fields brief-direction">
+                    <summary>
+                      Set a creative direction{" "}
+                      <span className="optional">(optional)</span>
+                    </summary>
+                    <ChoiceRow
+                      legend="Mood"
+                      name="mood"
+                      choices={moods}
+                      value={mood}
+                      select={setMood}
+                    />
+                    <ChoiceRow
+                      legend="Final format"
+                      name="format"
+                      choices={formats}
+                      value={format}
+                      select={setFormat}
+                    />
+                  </details>
                 )}
                 {step === 2 && estimate && (
                   <>
@@ -476,16 +668,22 @@ export function Inquiry({
                     <p className="estimate-note">
                       Planning ranges in USD include shooting and editing. Jake
                       confirms the final quote with you.{" "}
+                      {additionalRequest.trim() &&
+                        "Jake will quote your additional deliverables separately. "}
                       {estimate.storagePossible &&
                         "Full-day ranges allow for a $50–$100 storage fee if the shoot generates a lot of footage."}
                     </p>
                   </>
                 )}
-                {step === 3 && estimate && (
+                {step === handoff && (custom || estimate) && (
                   <>
                     <p className="brief-intro">
-                      {estimate.tier} · {estimate.range} estimated. Where should
-                      Jake follow up?
+                      {custom
+                        ? "Jake will follow up with a personal quote based on your shoot and deliverables."
+                        : estimate?.tier +
+                          " · " +
+                          estimate?.range +
+                          " estimated. Where should Jake follow up?"}
                     </p>
                     <div className="form-stack">
                       <div className="two-fields">

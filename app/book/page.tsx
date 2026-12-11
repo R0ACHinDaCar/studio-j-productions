@@ -1,5 +1,5 @@
 import { Inquiry } from "@/components/Inquiry";
-import { services } from "@/lib/studio";
+import { inquirySubjects } from "@/lib/project-types";
 import "./brief.css";
 
 export const metadata = {
@@ -17,7 +17,9 @@ export default async function Book({
   return (
     <main id="main" className="brief-page wrap">
       <Inquiry
-        initialService={services.find((s) => s.name === service)?.name ?? ""}
+        initialService={
+          inquirySubjects.find((s) => s.name === service)?.name ?? ""
+        }
         initialWedding={service === "Events" && occasion === "wedding"}
       />
     </main>

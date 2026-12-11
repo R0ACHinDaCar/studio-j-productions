@@ -9,6 +9,8 @@ export type ShareInput = {
   contact?: string;
   title?: string;
   files?: string;
+  photos?: string;
+  video?: string;
 };
 export type ShareResult = {
   token?: string | null;

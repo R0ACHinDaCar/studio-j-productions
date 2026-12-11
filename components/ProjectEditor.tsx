@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { CoverField } from "./CoverField";
+import { DeliveryFields } from "./DeliveryFields";
 import { saveProject } from "@/app/admin/actions";
 import { statuses, type Project } from "@/lib/studio";
 import { todayInStudio } from "@/lib/project-dates";
@@ -18,7 +19,7 @@ export function ProjectEditor({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [hasReplacement, setHasReplacement] = useState(false);
+  const [invoicePdf, setInvoicePdf] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [preparingCover, setPreparingCover] = useState(false);
   const newId = useRef("");
@@ -34,9 +35,8 @@ export function ProjectEditor({
     eventId.current ||= crypto.randomUUID();
     data.set("noticeId", eventId.current);
     if (project) data.set("previousStatus", project.status);
-    const invoicePdf = data.get("invoicePdf");
-    if (!invoicePdf || typeof invoicePdf === "string" || !invoicePdf.name)
-      data.delete("invoicePdf");
+    if (invoicePdf) data.set("invoicePdf", invoicePdf);
+    else data.delete("invoicePdf");
     if (cover) data.set("coverPhoto", cover);
     if (project && (cover || data.has("removeCover"))) {
       data.set("previousCoverPath", project.cover_path ?? "");
@@ -44,6 +44,9 @@ export function ProjectEditor({
     }
     if (project) {
       for (const [field, original] of [
+        ["photos", project.photo_link],
+        ["video", project.video_link],
+        ["files", project.nas_link],
         ["completionDate", project.completion_date],
         ["paidOn", project.paid_on],
       ] as const) {
@@ -107,24 +110,14 @@ export function ProjectEditor({
           defaultValue={project?.description ?? ""}
         />
       </label>
-      <div className="two-fields">
-        <label className="field">
-          Project files link
-          <input
-            name="files"
-            type="url"
-            maxLength={2000}
-            defaultValue={project?.nas_link ?? ""}
-          />
-        </label>
-        <CoverField
-          project={project}
-          onChange={(file, preparing) => {
-            setCover(file);
-            setPreparingCover(preparing);
-          }}
-        />
-      </div>
+      <DeliveryFields project={project} />
+      <CoverField
+        project={project}
+        onChange={(file, preparing) => {
+          setCover(file);
+          setPreparingCover(preparing);
+        }}
+      />
       <div className="form-stack" role="group" aria-label="Billing">
         <h4>Billing</h4>
         {project?.invoice_paid && (
@@ -160,18 +153,19 @@ export function ProjectEditor({
             onChange={(event) => {
               const input = event.currentTarget;
               const file = input.files?.[0];
+              if (!file) return;
               const message =
-                file && file.size > maxInvoiceBytes
+                file.size > maxInvoiceBytes
                   ? "Choose a PDF that is 3 MB or smaller."
                   : "";
               input.setCustomValidity(message);
-              setHasReplacement(Boolean(file));
+              setInvoicePdf(file);
               setError(message);
             }}
           />
           <small>PDF up to 3 MB.</small>
         </label>
-        {project?.invoice_path && !hasReplacement && (
+        {project?.invoice_path && !invoicePdf && (
           <label className="share-option">
             <input type="checkbox" name="removeInvoicePdf" />
             Remove the current PDF

@@ -1,4 +1,6 @@
 "use client";
+import { deliveryLinks } from "@/lib/delivery";
+import { DeliveryResources } from "./DeliveryResources";
 import { ProofPanel } from "./ProofPanel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
@@ -98,7 +100,11 @@ export function Workspace({
 }) {
   const [selected, setSelected] = useState(projects[0]?.id ?? "");
   const project = projects.find((p) => p.id === selected) ?? projects[0];
-  const files = webLink(project?.nas_link ?? null),
+  const files = deliveryLinks(
+      project?.photo_link,
+      project?.video_link,
+      project?.nas_link,
+    ),
     invoice = project ? projectInvoiceHref(project) : null;
   const firstName = client?.name.trim().split(/\s+/)[0];
   const cover = project ? projectCoverHref(project) : null;
@@ -167,7 +173,7 @@ export function Workspace({
               {project.description && <p>{project.description}</p>}
               <div className="next-step">
                 <strong>Next step</strong>
-                <span>{nextStep(project.status, Boolean(files))}</span>
+                <span>{nextStep(project.status, files.length > 0)}</span>
               </div>
             </div>
           </div>
@@ -176,16 +182,7 @@ export function Workspace({
             <section className="workspace-card resources">
               <h3>Files & invoice</h3>
               <ProjectBalance cents={project.amount_due_cents} />
-              {files && (
-                <a
-                  className="resource-link"
-                  href={files}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Icon name="file" /> Open project files
-                </a>
-              )}
+              <DeliveryResources links={files} />
               {webLink(project.collection_url) && (
                 <a
                   className="resource-link"
@@ -201,7 +198,7 @@ export function Workspace({
                 paid={project.invoice_paid}
                 paidOn={project.paid_on}
               />
-              {!files &&
+              {!files.length &&
                 !project.collection_url &&
                 !invoice &&
                 !project.invoice_paid && (
