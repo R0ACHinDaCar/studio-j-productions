@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Project } from "@/lib/studio";
+import { usePanelGlide } from "./usePanelGlide";
 
 const monthLabel = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -29,6 +30,7 @@ export function DeskCalendar({
   const [offset, setOffset] = useState(0);
   const start = new Date(Date.UTC(year, month - 1 + offset, 1));
   const prefix = start.toISOString().slice(0, 7);
+  const monthGrid = usePanelGlide<HTMLDivElement>(prefix, offset);
   const lastDay = new Date(Date.UTC(year, month + offset, 0)).getUTCDate();
   const deadlines = new Set(projects.map((p) => p.completion_date));
   return (
@@ -52,7 +54,7 @@ export function DeskCalendar({
           </button>
         </div>
       </div>
-      <div className="calendar-grid">
+      <div className="calendar-grid" ref={monthGrid}>
         {days.map((name) => (
           <abbr key={name} title={name}>
             {name.slice(0, 2)}

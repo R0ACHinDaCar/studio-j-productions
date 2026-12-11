@@ -18,7 +18,13 @@ export function SignOut() {
   );
 }
 
-export function Login({ admin = false }: { admin?: boolean }) {
+export function Login({
+  admin = false,
+  projectId,
+}: {
+  admin?: boolean;
+  projectId?: string;
+}) {
   const [state, action, pending] = useActionState(signIn.bind(null, admin), {});
   return (
     <main id="main" className={admin ? "auth-main" : "client-entry wrap"}>
@@ -39,6 +45,9 @@ export function Login({ admin = false }: { admin?: boolean }) {
             : "Sign in to your personal studio for your latest cuts, files, and messages from Jake."}
         </p>
         <form action={action} className="form-stack">
+          {admin && projectId && (
+            <input type="hidden" name="project" value={projectId} />
+          )}
           <label className="field">
             Email
             <input

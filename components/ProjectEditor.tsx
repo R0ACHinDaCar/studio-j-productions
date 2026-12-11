@@ -93,14 +93,19 @@ export function ProjectEditor({
           </select>
         </label>
       </div>
-      <label className="field">
-        Projected completion
+      <div className="field">
+        <label htmlFor="project-completion">Projected completion</label>
         <input
+          id="project-completion"
           type="date"
           name="completionDate"
+          aria-describedby="completion-reminder"
           defaultValue={project?.completion_date ?? ""}
         />
-      </label>
+        <small id="completion-reminder">
+          You’ll get an email three days before this date.
+        </small>
+      </div>
       <label className="field">
         Description
         <textarea

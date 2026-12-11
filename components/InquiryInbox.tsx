@@ -1,5 +1,7 @@
 "use client";
 
+import { SelectionRail } from "./SelectionRail";
+import { usePanelGlide } from "./usePanelGlide";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { setInquiryArchived } from "@/app/admin/inquiries";
@@ -187,15 +189,19 @@ export function InquiryInbox({
   const records = leads.filter(
     (lead) => Boolean(lead.archived_at) === archived,
   );
+  const folderContent = usePanelGlide<HTMLDivElement>(
+    archived,
+    Number(archived),
+  );
   const archiveCount = leads.filter((lead) => lead.archived_at).length;
   return (
     <section aria-labelledby="desk-inquiries">
       <div className="desk-section-head inquiry-inbox-head">
         <h2 id="desk-inquiries">Project inquiries</h2>
-        <div
+        <SelectionRail
           className="inquiry-mailboxes"
-          role="group"
-          aria-label="Inquiry folders"
+          value={archived}
+          label="Inquiry folders"
         >
           <button
             type="button"
@@ -217,9 +223,9 @@ export function InquiryInbox({
           >
             Archived <span>{archiveCount}</span>
           </button>
-        </div>
+        </SelectionRail>
       </div>
-      <div className="desk-sheet desk-leads">
+      <div className="desk-sheet desk-leads" ref={folderContent}>
         {records.map((lead) => (
           <InquiryCard
             key={lead.id}

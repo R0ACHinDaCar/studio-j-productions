@@ -26,13 +26,18 @@ export async function database() {
   );
 }
 
-export async function member(admin = false) {
+export async function member(admin = false, projectId?: string) {
   const db = await database();
   const {
     data: { user },
     error,
   } = await db.auth.getUser();
   if (error || !user || (admin && user.email?.toLowerCase() !== studioEmail))
-    redirect(admin ? "/admin/login" : "/portal/login");
+    redirect(
+      admin
+        ? "/admin/login" +
+            (projectId ? "?project=" + encodeURIComponent(projectId) : "")
+        : "/portal/login",
+    );
   return { db, user };
 }

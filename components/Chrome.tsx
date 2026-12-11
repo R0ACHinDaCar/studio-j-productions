@@ -3,6 +3,7 @@ import Link from "@/components/RouteMotion";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { SelectionRail } from "./SelectionRail";
 
 const nav = [
   ["Work", "/work"],
@@ -27,6 +28,9 @@ export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
   useEffect(() => {
     if (!open) return;
     function escape(e: KeyboardEvent) {
@@ -60,7 +64,13 @@ export function Header() {
           </Link>
         ) : (
           <>
-            <nav className="desktop-links" aria-label="Main navigation">
+            <SelectionRail
+              as="nav"
+              className="desktop-links"
+              label="Main navigation"
+              variant="underline"
+              value={path}
+            >
               {nav.map(([label, url]) => (
                 <Link
                   key={url}
@@ -71,7 +81,7 @@ export function Header() {
                   {label}
                 </Link>
               ))}
-            </nav>
+            </SelectionRail>
             <div className="nav-actions">
               <Link className="portal-link" href="/portal">
                 <Icon name="user" size={16} /> Client studio
@@ -91,24 +101,26 @@ export function Header() {
                 <Icon name={open ? "close" : "menu"} />
               </button>
             </div>
-            {open && (
-              <nav
-                id="mobile-nav"
-                className="mobile-links"
-                aria-label="Mobile navigation"
-              >
-                {[...nav, ["Client studio", "/portal"]].map(([l, u]) => (
-                  <Link
-                    key={u}
-                    href={u}
-                    navMotion={u !== "/portal"}
-                    onClick={close}
-                  >
-                    {l}
-                  </Link>
-                ))}
-              </nav>
-            )}
+            <nav
+              id="mobile-nav"
+              className="mobile-links"
+              aria-label="Mobile navigation"
+              data-open={open}
+              aria-hidden={!open}
+              inert={!open}
+            >
+              {[...nav, ["Client studio", "/portal"]].map(([l, u]) => (
+                <Link
+                  key={u}
+                  href={u}
+                  navMotion={u !== "/portal"}
+                  onClick={close}
+                  aria-current={path === u ? "page" : undefined}
+                >
+                  {l}
+                </Link>
+              ))}
+            </nav>
           </>
         )}
       </div>

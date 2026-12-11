@@ -1,7 +1,7 @@
 import "./desk.css";
 import { collectionLink } from "@/lib/client-event";
 import { member } from "@/lib/session";
-import { projectFields, type DeskProject } from "@/lib/studio";
+import { deskProjectId, projectFields, type DeskProject } from "@/lib/studio";
 import { byPriority, todayInStudio } from "@/lib/project-dates";
 import { Admin } from "@/components/Admin";
 export const metadata = { title: "Studio desk" };
@@ -30,8 +30,13 @@ async function allProjects(db: Awaited<ReturnType<typeof member>>["db"]) {
     if (data.length < pageSize) return projects.sort(byPriority);
   }
 }
-export default async function AdminPage() {
-  const { db } = await member(true);
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ project?: string | string[] }>;
+}) {
+  const projectId = deskProjectId((await searchParams).project);
+  const { db } = await member(true, projectId);
   const [clients, projects, notes, leads, outstanding] = await Promise.all([
     db
       .from("clients")
@@ -58,6 +63,8 @@ export default async function AdminPage() {
     throw new Error("Studio data unavailable");
   return (
     <Admin
+      key={projectId ?? "desk"}
+      initialProjectId={projectId}
       clients={clients.data}
       projects={projects}
       today={todayInStudio()}

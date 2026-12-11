@@ -2,7 +2,7 @@
 import { deliveryLinks } from "@/lib/delivery";
 import { DeliveryResources } from "./DeliveryResources";
 import { ProofPanel } from "./ProofPanel";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Activity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
@@ -98,16 +98,12 @@ export function Workspace({
   notes: Note[];
   arrivalId?: string;
 }) {
-  const [selected, setSelected] = useState(projects[0]?.id ?? "");
-  const project = projects.find((p) => p.id === selected) ?? projects[0];
-  const files = deliveryLinks(
-      project?.photo_link,
-      project?.video_link,
-      project?.nas_link,
-    ),
-    invoice = project ? projectInvoiceHref(project) : null;
+  // Revisited projects keep their unsent messages and time-coded review notes.
+  const [recent, setRecent] = useState<string[]>(() =>
+    projects[0] ? [projects[0].id] : [],
+  );
+  const project = projects.find((p) => p.id === recent.at(-1)) ?? projects[0];
   const firstName = client?.name.trim().split(/\s+/)[0];
-  const cover = project ? projectCoverHref(project) : null;
   return (
     <main id="main" className="wrap workspace">
       <StudioArrival firstName={firstName} arrivalId={arrivalId} />
@@ -137,7 +133,14 @@ export function Workspace({
               Choose a project
               <select
                 value={project.id}
-                onChange={(e) => setSelected(e.target.value)}
+                aria-controls="studio-current-project"
+                onChange={(event) => {
+                  const id = event.currentTarget.value;
+                  setRecent((prior) => [
+                    ...prior.filter((seen) => seen !== id),
+                    id,
+                  ]);
+                }}
               >
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -147,75 +150,114 @@ export function Workspace({
               </select>
             </label>
           )}
-          <div className="project-overview">
-            {cover && (
-              <img
-                className="project-cover"
-                src={cover}
-                alt=""
-                referrerPolicy="no-referrer"
-              />
-            )}
-            <div className="overview-body">
-              <p className="label">Current project</p>
-              <div className="project-title">
-                <h2>{project.title}</h2>
-                <span className="status-chip">{project.status}</span>
-              </div>
-              {project.completion_date && (
-                <p className="completion-date">
-                  Projected completion ·{" "}
-                  <time dateTime={project.completion_date}>
-                    {formatDate(project.completion_date)}
-                  </time>
-                </p>
-              )}
-              {project.description && <p>{project.description}</p>}
-              <div className="next-step">
-                <strong>Next step</strong>
-                <span>{nextStep(project.status, files.length > 0)}</span>
-              </div>
-            </div>
-          </div>
-          <ProofPanel key={project.id} projectId={project.id} />
-          <div className="client-columns">
-            <section className="workspace-card resources">
-              <h3>Files & invoice</h3>
-              <ProjectBalance cents={project.amount_due_cents} />
-              <DeliveryResources links={files} />
-              {webLink(project.collection_url) && (
-                <a
-                  className="resource-link"
-                  href={webLink(project.collection_url)!}
-                  target="_blank"
-                  rel="noreferrer"
+          <div id="studio-current-project">
+            {projects
+              .filter(
+                (item) => item.id === project.id || recent.includes(item.id),
+              )
+              .map((item) => (
+                <Activity
+                  key={item.id}
+                  mode={item.id === project.id ? "visible" : "hidden"}
                 >
-                  <Icon name="file" /> Upload requested files
-                </a>
-              )}
-              <InvoiceResource
-                href={invoice}
-                paid={project.invoice_paid}
-                paidOn={project.paid_on}
-              />
-              {!files.length &&
-                !project.collection_url &&
-                !invoice &&
-                !project.invoice_paid && (
-                  <p className="muted">
-                    Your review links, final files, and invoice will appear here
-                    as Jake shares them.
-                  </p>
-                )}
-            </section>
-            <Thread
-              key={project.id}
-              projectId={project.id}
-              notes={notes.filter((n) => n.project_id === project.id)}
-            />
+                  <StudioProject
+                    project={item}
+                    notes={notes}
+                    switched={recent.length > 1}
+                  />
+                </Activity>
+              ))}
           </div>
         </>
       )}
     </main>
+  );
+}
+
+function StudioProject({
+  project,
+  notes,
+  switched,
+}: {
+  project: Project;
+  notes: Note[];
+  switched: boolean;
+}) {
+  const files = deliveryLinks(
+    project.photo_link,
+    project.video_link,
+    project.nas_link,
+  );
+  const invoice = projectInvoiceHref(project);
+  const cover = projectCoverHref(project);
+  return (
+    <div className="studio-project-view" data-switched={switched}>
+      <div className="project-overview">
+        {cover && (
+          <img
+            className="project-cover"
+            src={cover}
+            alt=""
+            referrerPolicy="no-referrer"
+          />
+        )}
+        <div className="overview-body">
+          <p className="label">Current project</p>
+          <div className="project-title">
+            <h2>{project.title}</h2>
+            <span className="status-chip">{project.status}</span>
+          </div>
+          {project.completion_date && (
+            <p className="completion-date">
+              Projected completion ·{" "}
+              <time dateTime={project.completion_date}>
+                {formatDate(project.completion_date)}
+              </time>
+            </p>
+          )}
+          {project.description && <p>{project.description}</p>}
+          <div className="next-step">
+            <strong>Next step</strong>
+            <span>{nextStep(project.status, files.length > 0)}</span>
+          </div>
+        </div>
+      </div>
+      <ProofPanel projectId={project.id} />
+      <div className="client-columns">
+        <section className="workspace-card resources">
+          <h3>Files & invoice</h3>
+          <ProjectBalance cents={project.amount_due_cents} />
+          <DeliveryResources links={files} />
+          {webLink(project.collection_url) && (
+            <a
+              className="resource-link"
+              href={webLink(project.collection_url)!}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="file" /> Upload requested files
+            </a>
+          )}
+          <InvoiceResource
+            href={invoice}
+            paid={project.invoice_paid}
+            paidOn={project.paid_on}
+          />
+          {!files.length &&
+            !project.collection_url &&
+            !invoice &&
+            !project.invoice_paid && (
+              <p className="muted">
+                Your review links, final files, and invoice will appear here as
+                Jake shares them.
+              </p>
+            )}
+        </section>
+        <Thread
+          projectId={project.id}
+          notes={notes.filter((n) => n.project_id === project.id)}
+        />
+      </div>
+    </div>
   );
 }

@@ -214,6 +214,8 @@ export function Inquiry({
   const [format, setFormat] = useState("Not sure yet");
   const [extras, setExtras] = useState<string[]>([]);
   const [contact, setContact] = useState(starter);
+  const [directionOpen, setDirectionOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -230,7 +232,38 @@ export function Inquiry({
   const delivery = shootDelivery || options?.deliveries[0] || "";
   const plan = { pricingVersion, wedding, hours, delivery, tier };
   const estimate = projectEstimate(service, plan);
-  function chooseSubject(next: string, type = defaultProjectType(next)) {
+  const savedPlans = useRef(
+    new Map<
+      string,
+      {
+        hours: number | null;
+        delivery: string;
+        tier: typeof tier;
+      }
+    >(),
+  );
+  const savedTypes = useRef(new Map<string, string>());
+  function chooseSubject(
+    next: string,
+    type = savedTypes.current.get(next) ?? defaultProjectType(next),
+  ) {
+    if (service) savedTypes.current.set(service, projectType);
+    if (service && next !== service)
+      previousHeight.current =
+        stepPanel.current?.getBoundingClientRect().height ?? null;
+    const planKey = wedding ? "Wedding" : service;
+    const nextKey = next === "Events" && type === "Wedding" ? "Wedding" : next;
+    if (planKey !== nextKey) {
+      savedPlans.current.set(planKey, {
+        hours: shootHours,
+        delivery: shootDelivery,
+        tier,
+      });
+      const saved = savedPlans.current.get(nextKey);
+      setShootHours(saved?.hours ?? null);
+      setShootDelivery(saved?.delivery ?? "");
+      setTier(saved?.tier ?? "Essential");
+    }
     if (next === customService) {
       const choices = customOutputs(type);
       setCustomBrief((previous) => ({
@@ -240,9 +273,6 @@ export function Inquiry({
     }
     setService(next);
     setProjectType(type);
-    setShootHours(null);
-    setShootDelivery("");
-    setTier("Essential");
   }
   useEffect(() => {
     if (!shouldFocus.current) return;
@@ -271,7 +301,7 @@ export function Inquiry({
       },
     );
     return () => change.cancel();
-  }, [step]);
+  }, [step, service]);
   function move(to: number) {
     previousHeight.current =
       stepPanel.current?.getBoundingClientRect().height ?? null;
@@ -607,25 +637,33 @@ export function Inquiry({
                   </>
                 )}
                 {step === 1 && (options || custom) && (
-                  <details className="extra-fields brief-direction">
+                  <details
+                    className="extra-fields brief-direction"
+                    open={directionOpen}
+                    onToggle={(event) =>
+                      setDirectionOpen(event.currentTarget.open)
+                    }
+                  >
                     <summary>
                       Set a creative direction{" "}
                       <span className="optional">(optional)</span>
                     </summary>
-                    <ChoiceRow
-                      legend="Mood"
-                      name="mood"
-                      choices={moods}
-                      value={mood}
-                      select={setMood}
-                    />
-                    <ChoiceRow
-                      legend="Final format"
-                      name="format"
-                      choices={formats}
-                      value={format}
-                      select={setFormat}
-                    />
+                    <div className="brief-disclosure">
+                      <ChoiceRow
+                        legend="Mood"
+                        name="mood"
+                        choices={moods}
+                        value={mood}
+                        select={setMood}
+                      />
+                      <ChoiceRow
+                        legend="Final format"
+                        name="format"
+                        choices={formats}
+                        value={format}
+                        select={setFormat}
+                      />
+                    </div>
                   </details>
                 )}
                 {step === 2 && estimate && (
@@ -722,68 +760,82 @@ export function Inquiry({
                           onChange={(e) => edit("phone", e.target.value)}
                         />
                       </label>
-                      <details className="extra-fields">
+                      <details
+                        className="extra-fields"
+                        open={detailsOpen}
+                        onToggle={(event) =>
+                          setDetailsOpen(event.currentTarget.open)
+                        }
+                      >
                         <summary>
                           Add shoot details{" "}
                           <span className="optional">(optional)</span>
                         </summary>
-                        <div className="form-stack">
-                          <label className="field">
-                            Location
-                            <input
-                              name="location"
-                              maxLength={250}
-                              placeholder="City or venue"
-                              value={contact.location}
-                              onChange={(e) => edit("location", e.target.value)}
-                            />
-                          </label>
-                          <div className="two-fields">
+                        <div className="brief-disclosure">
+                          <div className="form-stack">
                             <label className="field">
-                              Shoot date
+                              Location
                               <input
-                                type="date"
-                                name="date"
-                                value={contact.date}
-                                onChange={(e) => edit("date", e.target.value)}
+                                name="location"
+                                maxLength={250}
+                                placeholder="City or venue"
+                                value={contact.location}
+                                onChange={(e) =>
+                                  edit("location", e.target.value)
+                                }
                               />
                             </label>
+                            <div className="two-fields">
+                              <label className="field">
+                                Shoot date
+                                <input
+                                  type="date"
+                                  name="date"
+                                  value={contact.date}
+                                  onChange={(e) => edit("date", e.target.value)}
+                                />
+                              </label>
+                            </div>
+                            <label className="field">
+                              Anything Jake should know?
+                              <textarea
+                                rows={3}
+                                name="details"
+                                maxLength={4400}
+                                value={contact.details}
+                                onChange={(e) =>
+                                  edit("details", e.target.value)
+                                }
+                              />
+                            </label>
+                            <fieldset className="checklist">
+                              <legend>
+                                Ask about add-ons (quoted separately)
+                              </legend>
+                              {upgrades
+                                .filter(
+                                  (item) => item !== "Full Day of Filming",
+                                )
+                                .map((item) => (
+                                  <label key={item}>
+                                    <input
+                                      type="checkbox"
+                                      checked={extras.includes(item)}
+                                      onChange={(e) =>
+                                        setExtras(
+                                          e.target.checked
+                                            ? [...extras, item]
+                                            : extras.filter(
+                                                (extra) => extra !== item,
+                                              ),
+                                        )
+                                      }
+                                    />
+                                    {item}
+                                  </label>
+                                ))}
+                            </fieldset>
                           </div>
-                          <label className="field">
-                            Anything Jake should know?
-                            <textarea
-                              rows={3}
-                              name="details"
-                              maxLength={4400}
-                              value={contact.details}
-                              onChange={(e) => edit("details", e.target.value)}
-                            />
-                          </label>
-                          <fieldset className="checklist">
-                            <legend>
-                              Ask about add-ons (quoted separately)
-                            </legend>
-                            {upgrades
-                              .filter((item) => item !== "Full Day of Filming")
-                              .map((item) => (
-                                <label key={item}>
-                                  <input
-                                    type="checkbox"
-                                    checked={extras.includes(item)}
-                                    onChange={(e) =>
-                                      setExtras(
-                                        e.target.checked
-                                          ? [...extras, item]
-                                          : extras.filter(
-                                              (extra) => extra !== item,
-                                            ),
-                                      )
-                                    }
-                                  />
-                                  {item}
-                                </label>
-                              ))}
-                          </fieldset>
                         </div>
                       </details>
                     </div>

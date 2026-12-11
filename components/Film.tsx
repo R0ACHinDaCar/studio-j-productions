@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useCallback,
   useId,
   useLayoutEffect,
   useRef,
@@ -63,6 +64,36 @@ function MediaDialog({
       motion.removeEventListener("change", stop);
     };
   }, [preview]);
+  function dismiss() {
+    const viewer = dialog.current;
+    if (!viewer?.open || viewer.dataset.closing) return;
+    const video = viewer.querySelector("video");
+    if (video && !video.paused) video.pause();
+    if (
+      !viewer.animate ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      viewer.close();
+      return;
+    }
+    viewer.dataset.closing = "true";
+    const start = getComputedStyle(viewer);
+    const animation = viewer.animate(
+      [
+        {
+          opacity: start.opacity,
+          transform: start.transform,
+        },
+        { opacity: 0, transform: "translateY(4px) scale(.992)" },
+      ],
+      { duration: 145, easing: "ease-in", fill: "forwards" },
+    );
+    const finish = () => {
+      if (viewer.open) viewer.close();
+      animation.cancel();
+    };
+    void animation.finished.then(finish, finish);
+  }
   return (
     <>
       <button
@@ -116,13 +147,18 @@ function MediaDialog({
             : undefined
         }
         aria-labelledby={id}
+        onCancel={(event) => {
+          event.preventDefault();
+          dismiss();
+        }}
         onClose={() => {
+          if (dialog.current) delete dialog.current.dataset.closing;
           setOpen(false);
           onOpenChange?.(false);
           trigger.current?.focus({ preventScroll: true });
         }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) dialog.current?.close();
+          if (event.target === event.currentTarget) dismiss();
         }}
       >
         {open && (
@@ -133,7 +169,7 @@ function MediaDialog({
                 type="button"
                 className="icon-button"
                 autoFocus
-                onClick={() => dialog.current?.close()}
+                onClick={dismiss}
                 aria-label={"Close " + title}
               >
                 <Icon name="close" />
@@ -210,36 +246,67 @@ export function Film({
 }
 
 function GallerySlides({ images }: { images: readonly ProjectPhoto[] }) {
-  const [index, setIndex] = useState(0);
-  const step = (direction: number) =>
-    setIndex(
-      (current) => (current + images.length + direction) % images.length,
-    );
+  const [slide, setSlide] = useState<{
+    index: number;
+    under: number | null;
+    ready: boolean;
+  }>({
+    index: 0,
+    under: null,
+    ready: false,
+  });
+  const step = useCallback(
+    (direction: number) => {
+      setSlide((current) => ({
+        index: (current.index + images.length + direction) % images.length,
+        under: current.ready ? current.index : current.under,
+        ready: false,
+      }));
+    },
+    [images.length],
+  );
   useEffect(() => {
     if (images.length < 2) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      const direction = event.key === "ArrowLeft" ? -1 : 1;
-      setIndex(
-        (current) => (current + images.length + direction) % images.length,
-      );
+      step(event.key === "ArrowLeft" ? -1 : 1);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [images.length]);
+  }, [images.length, step]);
+  const { index, under, ready } = slide;
   const image = images[index];
+  const markReady = () =>
+    setSlide((current) =>
+      current.index === index && !current.ready
+        ? { ...current, ready: true }
+        : current,
+    );
   return (
     <figure className="gallery-slide">
-      <img
-        src={"/media/" + image.file}
-        alt={image.alt}
-        onLoad={(event) => {
-          const image = event.currentTarget;
-          fitMedia(image, image.naturalWidth, image.naturalHeight);
-        }}
-      />
+      <div className="gallery-frame" data-ready={ready}>
+        <img
+          key={image.file}
+          src={"/media/" + image.file}
+          alt={image.alt}
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            fitMedia(image, image.naturalWidth, image.naturalHeight);
+            markReady();
+          }}
+          onError={markReady}
+        />
+        {under !== null && under !== index && (
+          <img
+            className="gallery-under"
+            src={"/media/" + images[under].file}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
+      </div>
       <figcaption className="dialog-foot" aria-live="polite">
         <span>
           {index + 1} of {images.length}

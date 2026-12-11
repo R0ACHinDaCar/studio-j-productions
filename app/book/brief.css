@@ -66,18 +66,18 @@
 }
 .print-plate,
 .brief-tile {
-  --pigment: #96573a;
-  --base: #ead0ab;
-  --glow: #fff7d9;
+  --brief-ink-color: #96573a;
+  --brief-ground-color: #ead0ab;
+  --brief-highlight-color: #fff7d9;
   position: relative;
   display: block;
   overflow: hidden;
   isolation: isolate;
   background: linear-gradient(
     147deg,
-    var(--glow) 0%,
-    var(--base) 45%,
-    color-mix(in srgb, var(--base), var(--pigment) 27%) 100%
+    var(--brief-highlight-color) 0%,
+    var(--brief-ground-color) 45%,
+    color-mix(in srgb, var(--brief-ground-color), var(--brief-ink-color) 27%) 100%
   );
 }
 .print-plate {
@@ -87,27 +87,27 @@
 }
 .print-promotional-content .print-plate,
 .tile-promotional-content {
-  --pigment: #805b28;
-  --base: #edc887;
-  --glow: #fff4ce;
+  --brief-ink-color: #805b28;
+  --brief-ground-color: #edc887;
+  --brief-highlight-color: #fff4ce;
 }
 .print-events .print-plate,
 .tile-events {
-  --pigment: #694353;
-  --base: #d9b6c0;
-  --glow: #fff1e8;
+  --brief-ink-color: #694353;
+  --brief-ground-color: #d9b6c0;
+  --brief-highlight-color: #fff1e8;
 }
 .print-photography .print-plate,
 .tile-photography {
-  --pigment: #395866;
-  --base: #abbfc5;
-  --glow: #eef9ee;
+  --brief-ink-color: #395866;
+  --brief-ground-color: #abbfc5;
+  --brief-highlight-color: #eef9ee;
 }
 .print-sports .print-plate,
 .tile-sports {
-  --pigment: #405937;
-  --base: #bed18c;
-  --glow: #eef2c9;
+  --brief-ink-color: #405937;
+  --brief-ground-color: #bed18c;
+  --brief-highlight-color: #eef2c9;
 }
 .print-art {
   position: absolute;
@@ -121,7 +121,7 @@
   top: calc(25% - var(--ring) * 0.35%);
   width: 48%;
   height: 54%;
-  border: max(1px, 0.43cqw) solid var(--pigment);
+  border: max(1px, 0.43cqw) solid var(--brief-ink-color);
   border-radius: 50%;
   transform: rotate(calc(-32deg + var(--ring) * 3deg));
 }
@@ -686,3 +686,53 @@
 }
 .brief-choice-other .brief-tile { margin: 0; }
 .custom-timing { margin-top: 1rem; }
+
+
+@property --brief-ink-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #96573a;
+}
+@property --brief-ground-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ead0ab;
+}
+@property --brief-highlight-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff7d9;
+}
+
+.brief-disclosure > .form-stack { padding-top: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .print-plate {
+    transition: --brief-ink-color .4s, --brief-ground-color .4s, --brief-highlight-color .4s;
+  }
+  .print-plate .print-art i {
+    transition: width .4s, height .4s, top .4s, left .4s, transform .4s, border-radius .4s;
+  }
+  .brief-controls .extra-fields::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .3s cubic-bezier(.22,.8,.22,1), opacity .22s,
+                content-visibility .3s allow-discrete;
+  }
+  .brief-controls .extra-fields[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
+  .brief-disclosure { min-height: 0; overflow: clip; overflow-clip-margin: 4px; }
+  .brief-progress li:is([aria-current], [data-complete]) { position: relative; border-top-color: #cfcdc1; }
+  .brief-progress li::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    inset-inline: 0;
+    height: 2px;
+    background: #393f35;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .34s cubic-bezier(.22,.8,.22,1);
+  }
+  .brief-progress li[aria-current]::before,
+  .brief-progress li[data-complete="true"]::before { transform: scaleX(1); }
+}

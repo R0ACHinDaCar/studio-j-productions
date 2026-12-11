@@ -1,7 +1,12 @@
 "use server";
 import { redirect } from "next/navigation";
 import { database } from "@/lib/session";
-import { studioArrivalUrl, studioEmail, type Result } from "@/lib/studio";
+import {
+  deskProjectId,
+  studioArrivalUrl,
+  studioEmail,
+  type Result,
+} from "@/lib/studio";
 
 export async function signIn(
   admin: boolean,
@@ -23,7 +28,10 @@ export async function signIn(
           ? "Too many attempts. Please try again in a few minutes."
           : "We couldn’t sign you in. Check your email and password and try again.",
     };
-  if (admin) redirect("/admin");
+  if (admin) {
+    const id = deskProjectId(form.get("project"));
+    redirect(id ? "/admin?project=" + id : "/admin");
+  }
   redirect(studioArrivalUrl());
 }
 

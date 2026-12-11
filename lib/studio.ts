@@ -1,4 +1,10 @@
 export const studioEmail = "sjake7082@gmail.com";
+export function deskProjectId(value: unknown): string | undefined {
+  return typeof value === "string" &&
+    /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value)
+    ? value.toLowerCase()
+    : undefined;
+}
 export function studioArrivalUrl() {
   return "/portal?arrival=" + crypto.randomUUID();
 }
@@ -127,7 +133,12 @@ export const upgrades = [
   "Full Day of Filming",
 ];
 
-export type Client = { id: string; name: string; email: string; phone?: string | null };
+export type Client = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+};
 export const projectFields =
   "id,client_id,title,status,description,nas_link,photo_link,video_link,invoice_link,invoice_path,amount_due_cents,invoice_paid,paid_on,completion_date,collection_url,cover_path,thumbnail_url";
 export type Project = {
@@ -184,8 +195,15 @@ export function formatAmountDue(cents: number) {
 
 export function projectCoverHref(project: Project) {
   if (!project.cover_path) return webLink(project.thumbnail_url);
-  const version = project.cover_path.slice(project.cover_path.lastIndexOf("/") + 1);
-  return "/portal/projects/" + encodeURIComponent(project.id) + "/cover?v=" + encodeURIComponent(version);
+  const version = project.cover_path.slice(
+    project.cover_path.lastIndexOf("/") + 1,
+  );
+  return (
+    "/portal/projects/" +
+    encodeURIComponent(project.id) +
+    "/cover?v=" +
+    encodeURIComponent(version)
+  );
 }
 
 export function projectInvoiceHref(project: Project) {

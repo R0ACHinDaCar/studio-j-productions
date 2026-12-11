@@ -49,34 +49,6 @@
   height: 2px;
   background: var(--ink);
 }
-.desk-sections[data-underline-ready]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: -1px;
-  width: 1px;
-  height: 2px;
-  background: var(--ink);
-  pointer-events: none;
-  transform-origin: left center;
-  transform: var(--underline-transform);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .desk-sections[data-underline-ready]::after {
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .desk-sections ~ section:not([hidden]) {
-    animation: desk-panel-in 240ms ease-out;
-  }
-}
-@keyframes desk-panel-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 .desk-sections button > span {
   font-size: 0.72rem;
   color: var(--muted);
@@ -635,6 +607,7 @@ body:has(.desk-dialog[open]) {
   margin-top: 0.35rem;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: auto repeat(6, 1.65rem);
   text-align: center;
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
@@ -702,8 +675,10 @@ body:has(.desk-dialog[open]) {
   font-size: 0.85rem;
 }
 .inquiry-mailboxes button[aria-pressed="true"] {
-  background: var(--desk-panel);
   color: var(--ink);
+}
+.inquiry-mailboxes:not([data-selection-ready]) button[aria-pressed="true"] {
+  background: var(--desk-panel);
   box-shadow: 0 1px 4px #201e1615;
 }
 .inquiry-mailboxes span {
@@ -785,10 +760,77 @@ body:has(.desk-dialog[open]) {
   }
 }
 
-.project-cover-field { align-content: start; }
-.project-cover-field .cover-preview { width: 100%; max-height: 9rem; border-radius: 10px; object-fit: cover; }
-.project-cover-field .quiet-button { justify-self: start; }
+.project-cover-field {
+  align-content: start;
+}
+.project-cover-field .cover-preview {
+  width: 100%;
+  max-height: 9rem;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.project-cover-field .quiet-button {
+  justify-self: start;
+}
 
-.desk-project-folders { margin-bottom: .85rem; max-width: 100%; }
-.desk-project-folders button { padding-inline: .72rem; }
-.desk-archive-action { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: 0 clamp(1.15rem, 3vw, 2rem) 1rem; }
+.desk-project-folders {
+  margin-bottom: 0.85rem;
+  max-width: 100%;
+}
+.desk-project-folders button {
+  padding-inline: 0.72rem;
+}
+.desk-archive-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0 clamp(1.15rem, 3vw, 2rem) 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk-sections button,
+  .inquiry-mailboxes button {
+    transition: color 170ms ease;
+  }
+  .inquiry-card summary::after {
+    transition: transform 240ms ease;
+  }
+  .inquiry-card[open] summary::after {
+    content: "+";
+    transform: rotate(45deg);
+  }
+  .inquiry-card[open] > .desk-lead-body {
+    animation: inquiry-brief-in 230ms ease-out;
+  }
+  @keyframes inquiry-brief-in {
+    from {
+      opacity: 0.3;
+      transform: translateY(-4px);
+    }
+  }
+}
+@supports (interpolate-size: allow-keywords) and
+  selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .inquiry-card {
+      interpolate-size: allow-keywords;
+    }
+    .inquiry-card::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 300ms cubic-bezier(0.2, 0.78, 0.18, 1),
+        opacity 180ms ease,
+        content-visibility 300ms allow-discrete;
+    }
+    .inquiry-card[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+    .inquiry-card[open] > .desk-lead-body {
+      animation: none;
+    }
+  }
+}

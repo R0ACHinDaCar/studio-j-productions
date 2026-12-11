@@ -1,0 +1,47 @@
+.selection-rail {
+  position: relative;
+  isolation: isolate;
+}
+.selection-rail[data-selection-ready]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 auto auto 0;
+  width: var(--selection-width);
+  height: var(--selection-height);
+  transform: translate3d(var(--selection-x), var(--selection-y), 0);
+  border-radius: 999px;
+  opacity: 0;
+}
+.selection-rail[data-selection-visible]::before {
+  opacity: 1;
+}
+.selection-rail[data-selection-style="underline"]::before {
+  background: var(--ink, currentColor);
+}
+.selection-rail[data-selection-style="pill"]::before {
+  background: var(--desk-panel, #fffcf6);
+  box-shadow:
+    0 1px 4px #201e1621,
+    inset 0 0 0 1px #302d1f0a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection-rail[data-selection-ready]::before {
+    transition:
+      transform 360ms cubic-bezier(0.2, 0.78, 0.18, 1),
+      width 360ms cubic-bezier(0.2, 0.78, 0.18, 1),
+      height 360ms cubic-bezier(0.2, 0.78, 0.18, 1),
+      opacity 150ms ease;
+  }
+}
+@media (forced-colors: active) {
+  .selection-rail[data-selection-visible]::before {
+    background: Highlight;
+  }
+  .selection-rail[data-selection-style="pill"][data-selection-visible]::before {
+    background: transparent;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

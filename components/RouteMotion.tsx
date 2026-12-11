@@ -22,6 +22,7 @@ type Handoff = {
 };
 let handoff: Handoff | undefined;
 let pendingMenuEntrance: string | undefined;
+let pendingPageEntrance: string | undefined;
 
 export default function MotionLink({
   navMotion = false,
@@ -34,6 +35,7 @@ export default function MotionLink({
       onNavigate={(event) => {
         if (props.onNavigate) return props.onNavigate(event);
         pendingMenuEntrance = undefined;
+        pendingPageEntrance = undefined;
         if (typeof props.href !== "string" || reducedMotion()) return;
         const target = new URL(props.href, location.href);
         if (
@@ -47,6 +49,7 @@ export default function MotionLink({
         handoff?.finish();
         if (!document.startViewTransition) {
           if (navMotion) pendingMenuEntrance = target.pathname;
+          else pendingPageEntrance = target.pathname;
           return;
         }
         event.preventDefault();
@@ -91,6 +94,7 @@ export default function MotionLink({
           // Let a slow network navigation complete normally without freezing the old page.
           timer = window.setTimeout(() => {
             if (navMotion) pendingMenuEntrance = target.pathname;
+            else pendingPageEntrance = target.pathname;
             transition.skipTransition();
             resolve();
           }, 650);
@@ -106,13 +110,16 @@ export default function MotionLink({
 export function RouteMotion() {
   const pathname = usePathname();
   useLayoutEffect(() => {
-    if (pendingMenuEntrance === pathname) {
+    if (pendingMenuEntrance === pathname || pendingPageEntrance === pathname) {
+      const attribute =
+        pendingMenuEntrance === pathname ? "navEntry" : "pageEntry";
       pendingMenuEntrance = undefined;
+      pendingPageEntrance = undefined;
       const main = document.getElementById("main");
       if (main && !reducedMotion()) {
-        main.dataset.navEntry = pages[pathname];
+        main.dataset[attribute] = pages[pathname];
         return () => {
-          delete main.dataset.navEntry;
+          delete main.dataset[attribute];
         };
       }
     }
@@ -126,6 +133,22 @@ export function RouteMotion() {
       section.scrollIntoView({ block: "start", behavior: "instant" });
     }
     current.commit();
+  }, [pathname]);
+
+  useEffect(() => {
+    function onHistoryNavigation() {
+      if (
+        pages[pathname] &&
+        pages[location.pathname] &&
+        pathname !== location.pathname &&
+        !reducedMotion()
+      ) {
+        pendingMenuEntrance = undefined;
+        pendingPageEntrance = location.pathname;
+      }
+    }
+    window.addEventListener("popstate", onHistoryNavigation);
+    return () => window.removeEventListener("popstate", onHistoryNavigation);
   }, [pathname]);
 
   useEffect(() => {

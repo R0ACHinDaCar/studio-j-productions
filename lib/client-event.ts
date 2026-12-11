@@ -54,7 +54,7 @@ export function collectionLink(input: string) {
   }
 }
 
-const htmlEscape = (value: string) =>
+export const htmlEscape = (value: string) =>
   value.replace(
     /[&<>"']/g,
     (c) =>

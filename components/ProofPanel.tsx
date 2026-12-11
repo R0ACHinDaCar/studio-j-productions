@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   archivedProofNotes,
   beginProofUpload,
@@ -117,16 +123,33 @@ export function ProofPanel({
   >(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const lastPosition = useRef<{ version: string; seconds: number } | null>(
+    null,
+  );
+  useLayoutEffect(() => {
+    const player = video.current;
+    const version = proof?.version;
+    // Activity hides a visited project without discarding its draft.
+    return () => {
+      if (!player || !version) return;
+      if (player.readyState >= 1)
+        lastPosition.current = { version, seconds: player.currentTime };
+      if (!player.paused) player.pause();
+    };
+  }, [proof?.version]);
   const file = useRef<HTMLInputElement>(null);
   const proofVersion = useRef<string | undefined>(undefined);
+  const latestRead = useRef(0);
   const target = useCallback(
     (): ProofTarget =>
       projectId ? { projectId } : { guestToken: guestToken! },
     [projectId, guestToken],
   );
   const refresh = useCallback(async () => {
+    const request = ++latestRead.current;
     try {
       const result = await readProof(target());
+      if (request !== latestRead.current) return;
       if (!result.ok) throw Error(result.message);
       setProof(result.value);
       setLoaded(true);
@@ -134,6 +157,7 @@ export function ProofPanel({
       if (proofVersion.current !== result.value?.version) setDraft(null);
       proofVersion.current = result.value?.version;
     } catch (error) {
+      if (request !== latestRead.current) return;
       setNotice(
         error instanceof Error && !error.message.includes("Server Components")
           ? error.message
@@ -143,6 +167,9 @@ export function ProofPanel({
   }, [target]);
   useEffect(() => {
     void refresh();
+    return () => {
+      latestRead.current += 1;
+    };
   }, [refresh]);
   async function replace(selected: File) {
     if (!projectId || busy) return;
@@ -255,6 +282,12 @@ export function ProofPanel({
             playsInline
             preload="metadata"
             src={proof.url}
+            onLoadedMetadata={(event) => {
+              const saved = lastPosition.current;
+              const player = event.currentTarget;
+              if (saved?.version === proof.version && saved.seconds > 0)
+                player.currentTime = Math.min(saved.seconds, proof.durationMs / 1000);
+            }}
             onError={() =>
               setNotice(
                 "Playback stopped. Reload the proof to refresh playback.",

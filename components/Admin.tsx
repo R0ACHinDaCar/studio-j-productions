@@ -2,13 +2,14 @@
 
 import { deliveryLinks } from "@/lib/delivery";
 import { DeliveryResources } from "./DeliveryResources";
+import { SelectionRail } from "./SelectionRail";
+import { usePanelGlide } from "./usePanelGlide";
 import { ProjectArchiveControl } from "./ProjectArchiveControl";
 import { InquiryInbox } from "./InquiryInbox";
 import { ProofPanel } from "./ProofPanel";
 import {
   useActionState,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -202,6 +203,7 @@ function ProjectPayment({ project }: { project: Project }) {
 }
 
 export function Admin({
+  initialProjectId,
   today = todayInStudio(),
   clients,
   projects,
@@ -210,6 +212,7 @@ export function Admin({
   outstanding = [],
   studioCollection = null,
 }: {
+  initialProjectId?: string;
   today?: string;
   clients: Client[];
   projects: DeskProject[];
@@ -220,15 +223,26 @@ export function Admin({
 }) {
   const router = useRouter();
   const [section, setSection] = useState<Section>("Projects");
-  const sectionsRef = useRef<HTMLElement>(null);
-  const [archivedFolder, setArchivedFolder] = useState(false);
+  const sectionContent = usePanelGlide<HTMLDivElement>(
+    section,
+    sections.indexOf(section),
+  );
+  const initialProject = projects.find((p) => p.id === initialProjectId);
+  const [archivedFolder, setArchivedFolder] = useState(
+    Boolean(initialProject?.archived),
+  );
   const archiveCount = projects.filter((p) => p.archived).length;
   const directory = projects.filter(
     (p) => Boolean(p.archived) === archivedFolder,
   );
-  const [projectId, setProjectId] = useState(directory[0]?.id ?? "");
+  const [projectId, setProjectId] = useState(
+    initialProject?.id ?? directory[0]?.id ?? "",
+  );
   const [clientId, setClientId] = useState(
-    directory[0]?.client_id ?? clients[0]?.id ?? "",
+    initialProject?.client_id ??
+      directory[0]?.client_id ??
+      clients[0]?.id ??
+      "",
   );
   const [projectSearch, setProjectSearch] = useState("");
   const [clientSearch, setClientSearch] = useState("");
@@ -281,29 +295,26 @@ export function Admin({
   const clientProjects = projects.filter((p) => p.client_id === client?.id);
   const closeTool = () => setTool(null);
 
-  useLayoutEffect(() => {
-    const nav = sectionsRef.current!;
-    const active = nav.querySelector<HTMLButtonElement>(
-      'button[aria-pressed="true"]',
-    )!;
-    function alignUnderline() {
-      const bar = nav.getBoundingClientRect();
-      const tab = active.getBoundingClientRect();
-      nav.style.setProperty(
-        "--underline-transform",
-        `translate(${tab.left - bar.left}px, ${tab.bottom - bar.top}px) scaleX(${tab.width})`,
-      );
-      nav.dataset.underlineReady = "";
-    }
-    alignUnderline();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(alignUnderline);
-    observer.observe(nav);
-    nav
-      .querySelectorAll("button")
-      .forEach((button) => observer.observe(button));
-    return () => observer.disconnect();
-  }, [section]);
+  const projectList = usePanelGlide<HTMLDivElement>(
+    archivedFolder,
+    Number(archivedFolder),
+    section,
+  );
+  const projectDetail = usePanelGlide<HTMLDivElement>(
+    project?.id,
+    project ? directory.indexOf(project) : -1,
+    section,
+  );
+  const clientDetail = usePanelGlide<HTMLElement>(
+    client?.id,
+    client ? clients.indexOf(client) : -1,
+    section,
+  );
+  const threadDetail = usePanelGlide<HTMLDivElement>(
+    messageProject?.id,
+    messageProject ? listedThreads.indexOf(messageProject) : -1,
+    section,
+  );
 
   function openProject(p: DeskProject) {
     setArchivedFolder(Boolean(p.archived));
@@ -348,10 +359,12 @@ export function Admin({
         </div>
         <SignOut />
       </header>
-      <nav
-        ref={sectionsRef}
+      <SelectionRail
+        as="nav"
+        variant="underline"
+        value={section}
         className="desk-sections"
-        aria-label="Studio sections"
+        label="Studio sections"
       >
         {sections.map((name) => (
           <button
@@ -366,496 +379,518 @@ export function Admin({
             {name} <span>{counts[name]}</span>
           </button>
         ))}
-      </nav>
+      </SelectionRail>
 
-      {section === "Projects" && (
-        <section aria-labelledby="desk-projects">
-          <div className="desk-section-head">
-            <div>
-              <h2 id="desk-projects">Projects</h2>
-              <p className="desk-outstanding">
-                Total outstanding <strong>{formatAmountDue(owed)}</strong>
-              </p>
-            </div>
-            <button
-              className="button ink small"
-              onClick={() => setTool({ kind: "choose" })}
-            >
-              <Icon name="plus" size={16} />
-              New project
-            </button>
-          </div>
-          {notice && (
-            <p role="status" className="fine">
-              {notice}
-            </p>
-          )}
-          <div className="desk-columns">
-            <aside className="desk-directory" aria-label="Project directory">
-              <div
-                className="inquiry-mailboxes desk-project-folders"
-                role="group"
-                aria-label="Project folders"
-              >
-                {[false, true].map((archived) => (
-                  <button
-                    key={String(archived)}
-                    type="button"
-                    aria-pressed={archivedFolder === archived}
-                    onClick={() => {
-                      setArchivedFolder(archived);
-                      setProjectSearch("");
-                      setNotice("");
-                    }}
-                  >
-                    {archived ? "Archived" : "Active"}{" "}
-                    <span>
-                      {archived ? archiveCount : projects.length - archiveCount}
-                    </span>
-                  </button>
-                ))}
+      <div ref={sectionContent} className="desk-section-content">
+        {section === "Projects" && (
+          <section aria-labelledby="desk-projects">
+            <div className="desk-section-head">
+              <div>
+                <h2 id="desk-projects">Projects</h2>
+                <p className="desk-outstanding">
+                  Total outstanding <strong>{formatAmountDue(owed)}</strong>
+                </p>
               </div>
-              <label className="field">
-                Find a project
-                <input
-                  type="search"
-                  placeholder="Project, client or status"
-                  value={projectSearch}
-                  onChange={(e) => setProjectSearch(e.target.value)}
-                />
-              </label>
-              <div className="desk-list">
-                {visibleProjects.map((p) => (
-                  <ListRow
-                    key={p.id}
-                    title={p.title}
-                    subtitle={
-                      <>
-                        {clientById.get(p.client_id)?.name}
-                        <span className="desk-project-indicators">
-                          <span
-                            className="desk-billing-indicator"
-                            data-state={
-                              p.invoice_paid
-                                ? "paid"
-                                : p.amount_due_cents
-                                  ? "due"
-                                  : "none"
-                            }
-                          >
-                            {p.invoice_paid
-                              ? "Paid"
-                              : p.amount_due_cents
-                                ? "Unpaid"
-                                : p.amount_due_cents === 0
-                                  ? "No balance"
-                                  : "No amount set"}
-                          </span>
-                          {p.completion_date && (
+              <button
+                className="button ink small"
+                onClick={() => setTool({ kind: "choose" })}
+              >
+                <Icon name="plus" size={16} />
+                New project
+              </button>
+            </div>
+            {notice && (
+              <p role="status" className="fine">
+                {notice}
+              </p>
+            )}
+            <div className="desk-columns">
+              <aside className="desk-directory" aria-label="Project directory">
+                <SelectionRail
+                  className="inquiry-mailboxes desk-project-folders"
+                  value={archivedFolder}
+                  label="Project folders"
+                >
+                  {[false, true].map((archived) => (
+                    <button
+                      key={String(archived)}
+                      type="button"
+                      aria-pressed={archivedFolder === archived}
+                      onClick={() => {
+                        setArchivedFolder(archived);
+                        setProjectSearch("");
+                        setNotice("");
+                      }}
+                    >
+                      {archived ? "Archived" : "Active"}{" "}
+                      <span>
+                        {archived
+                          ? archiveCount
+                          : projects.length - archiveCount}
+                      </span>
+                    </button>
+                  ))}
+                </SelectionRail>
+                <label className="field">
+                  Find a project
+                  <input
+                    type="search"
+                    placeholder="Project, client or status"
+                    value={projectSearch}
+                    onChange={(e) => setProjectSearch(e.target.value)}
+                  />
+                </label>
+                <div className="desk-list" ref={projectList}>
+                  {visibleProjects.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      title={p.title}
+                      subtitle={
+                        <>
+                          {clientById.get(p.client_id)?.name}
+                          <span className="desk-project-indicators">
                             <span
-                              className={
-                                !isComplete(p.status) &&
-                                p.completion_date < today
-                                  ? "desk-overdue"
-                                  : undefined
+                              className="desk-billing-indicator"
+                              data-state={
+                                p.invoice_paid
+                                  ? "paid"
+                                  : p.amount_due_cents
+                                    ? "due"
+                                    : "none"
                               }
                             >
-                              {!isComplete(p.status) &&
-                              p.completion_date < today
-                                ? "Overdue · "
-                                : ""}
-                              <time dateTime={p.completion_date}>
-                                {formatDate(p.completion_date)}
-                              </time>
+                              {p.invoice_paid
+                                ? "Paid"
+                                : p.amount_due_cents
+                                  ? "Unpaid"
+                                  : p.amount_due_cents === 0
+                                    ? "No balance"
+                                    : "No amount set"}
                             </span>
-                          )}
-                        </span>
-                      </>
-                    }
-                    active={p.id === project?.id}
-                    onClick={() => {
-                      setProjectId(p.id);
-                      setClientId(p.client_id);
-                      setNotice("");
-                      showMobileDetail("desk-project-detail");
-                    }}
-                  />
-                ))}
-                {!visibleProjects.length && (
-                  <p className="desk-empty">
-                    {projectQuery
-                      ? "No matching projects."
-                      : archivedFolder
-                        ? "No archived projects."
-                        : "No active projects."}
-                  </p>
-                )}
-              </div>
-              <DeskCalendar projects={projects} today={today} />
-            </aside>
-            <div className="desk-detail">
-              {project ? (
-                <article className="desk-sheet">
-                  {coverHref && (
-                    <img
-                      className="desk-cover"
-                      loading="lazy"
-                      alt=""
-                      src={coverHref}
+                            {p.completion_date && (
+                              <span
+                                className={
+                                  !isComplete(p.status) &&
+                                  p.completion_date < today
+                                    ? "desk-overdue"
+                                    : undefined
+                                }
+                              >
+                                {!isComplete(p.status) &&
+                                p.completion_date < today
+                                  ? "Overdue · "
+                                  : ""}
+                                <time dateTime={p.completion_date}>
+                                  {formatDate(p.completion_date)}
+                                </time>
+                              </span>
+                            )}
+                          </span>
+                        </>
+                      }
+                      active={p.id === project?.id}
+                      onClick={() => {
+                        setProjectId(p.id);
+                        setClientId(p.client_id);
+                        setNotice("");
+                        showMobileDetail("desk-project-detail");
+                      }}
                     />
+                  ))}
+                  {!visibleProjects.length && (
+                    <p className="desk-empty">
+                      {projectQuery
+                        ? "No matching projects."
+                        : archivedFolder
+                          ? "No archived projects."
+                          : "No active projects."}
+                    </p>
                   )}
-                  <div className="desk-sheet-body">
-                    <div className="desk-project-meta">
-                      {owner && (
-                        <button
-                          className="desk-owner"
-                          onClick={() => openClient(owner)}
-                        >
-                          <Icon name="user" size={15} />
-                          {owner.name}
-                        </button>
-                      )}
-                      <span className="status-chip">{project.status}</span>
-                    </div>
-                    <h3
-                      id="desk-project-detail"
-                      className="desk-title"
-                      tabIndex={-1}
-                    >
-                      {project.title}
-                    </h3>
-                    {project.completion_date && (
-                      <p className="completion-date">
-                        Projected completion ·{" "}
-                        <time dateTime={project.completion_date}>
-                          {formatDate(project.completion_date)}
-                        </time>
-                      </p>
-                    )}
-                    {project.description && (
-                      <p className="desk-description">{project.description}</p>
-                    )}
-                    <div className="desk-actions">
-                      <button
-                        className="button ink small"
-                        onClick={() => setTool({ kind: "share", project })}
-                      >
-                        Share project
-                      </button>
-                      <button
-                        className="button outline small"
-                        onClick={() =>
-                          setTool({
-                            kind: "editor",
-                            clientId: project.client_id,
-                            project,
-                          })
-                        }
-                      >
-                        Edit project
-                      </button>
-                      <RequestFilesButton
-                        key={project.id}
-                        project={project}
-                        onEdit={() => setTool({ kind: "files", project })}
-                        onDone={(id) => {
-                          setTool({ kind: "followup", id });
-                          router.refresh();
-                        }}
+                </div>
+                <DeskCalendar projects={projects} today={today} />
+              </aside>
+              <div className="desk-detail" ref={projectDetail}>
+                {project ? (
+                  <article className="desk-sheet">
+                    {coverHref && (
+                      <img
+                        className="desk-cover"
+                        loading="lazy"
+                        alt=""
+                        src={coverHref}
                       />
-                    </div>
-                    {outstanding
-                      .filter((event) => event.project_id === project.id)
-                      .map((event) => (
+                    )}
+                    <div className="desk-sheet-body">
+                      <div className="desk-project-meta">
+                        {owner && (
+                          <button
+                            className="desk-owner"
+                            onClick={() => openClient(owner)}
+                          >
+                            <Icon name="user" size={15} />
+                            {owner.name}
+                          </button>
+                        )}
+                        <span className="status-chip">{project.status}</span>
+                      </div>
+                      <h3
+                        id="desk-project-detail"
+                        className="desk-title"
+                        tabIndex={-1}
+                      >
+                        {project.title}
+                      </h3>
+                      {project.completion_date && (
+                        <p className="completion-date">
+                          Projected completion ·{" "}
+                          <time dateTime={project.completion_date}>
+                            {formatDate(project.completion_date)}
+                          </time>
+                        </p>
+                      )}
+                      {project.description && (
+                        <p className="desk-description">
+                          {project.description}
+                        </p>
+                      )}
+                      <div className="desk-actions">
                         <button
-                          key={event.id}
-                          className="quiet-button"
+                          className="button ink small"
+                          onClick={() => setTool({ kind: "share", project })}
+                        >
+                          Share project
+                        </button>
+                        <button
+                          className="button outline small"
                           onClick={() =>
-                            setTool({ kind: "followup", id: event.id })
+                            setTool({
+                              kind: "editor",
+                              clientId: project.client_id,
+                              project,
+                            })
                           }
                         >
-                          {eventLabels[event.kind]} · Check email
+                          Edit project
                         </button>
-                      ))}
-                    <div className="desk-resources">
-                      <ProjectPayment key={project.id} project={project} />
-                      <DeliveryResources
-                        links={deliveryLinks(
-                          project.photo_link,
-                          project.video_link,
-                          project.nas_link,
+                        <RequestFilesButton
+                          key={project.id}
+                          project={project}
+                          onEdit={() => setTool({ kind: "files", project })}
+                          onDone={(id) => {
+                            setTool({ kind: "followup", id });
+                            router.refresh();
+                          }}
+                        />
+                      </div>
+                      {outstanding
+                        .filter((event) => event.project_id === project.id)
+                        .map((event) => (
+                          <button
+                            key={event.id}
+                            className="quiet-button"
+                            onClick={() =>
+                              setTool({ kind: "followup", id: event.id })
+                            }
+                          >
+                            {eventLabels[event.kind]} · Check email
+                          </button>
+                        ))}
+                      <div className="desk-resources">
+                        <ProjectPayment key={project.id} project={project} />
+                        <DeliveryResources
+                          links={deliveryLinks(
+                            project.photo_link,
+                            project.video_link,
+                            project.nas_link,
+                          )}
+                        />
+                        {invoiceHref && (
+                          <a
+                            href={invoiceHref}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Icon name="invoice" />
+                            Invoice<span aria-hidden="true">↗</span>
+                          </a>
                         )}
+                      </div>
+                    </div>
+                    <ProjectArchiveControl
+                      key={"archive-" + project.id}
+                      projectId={project.id}
+                      archived={Boolean(project.archived)}
+                      onMoved={() =>
+                        setNotice(
+                          project.archived
+                            ? "Project restored to Active."
+                            : "Project moved to Archived.",
+                        )
+                      }
+                    />
+                    <ProofPanel
+                      key={project.id}
+                      projectId={project.id}
+                      studio
+                    />
+                    <div className="desk-conversation">
+                      <div>
+                        <h4>Project messages</h4>
+                        <p>
+                          {latest.get(project.id)?.content ||
+                            "Send your client a project update."}
+                        </p>
+                      </div>
+                      <button
+                        className="quiet-button"
+                        onClick={() => openConversation(project)}
+                      >
+                        Open conversation
+                      </button>
+                    </div>
+                  </article>
+                ) : (
+                  <div className="desk-sheet desk-placeholder">
+                    <Icon name="film" size={28} />
+                    <h3>
+                      {archivedFolder
+                        ? "Project archive"
+                        : projects.length
+                          ? "No active projects"
+                          : "Your first project"}
+                    </h3>
+                    <p>
+                      {archivedFolder
+                        ? "Projects move here automatically once delivered and paid."
+                        : "Create a client studio project or a one-off password link."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {section === "Clients" && (
+          <section aria-labelledby="desk-clients">
+            <div className="desk-section-head">
+              <h2 id="desk-clients">Clients</h2>
+              <button
+                className="button ink small"
+                onClick={() => startInvite({ name: "", email: "" })}
+              >
+                <Icon name="plus" size={16} />
+                Invite client
+              </button>
+            </div>
+            <div className="desk-columns">
+              <aside className="desk-directory" aria-label="Client directory">
+                <label className="field">
+                  Find a client
+                  <input
+                    type="search"
+                    placeholder="Name or email"
+                    value={clientSearch}
+                    onChange={(e) => setClientSearch(e.target.value)}
+                  />
+                </label>
+                <div className="desk-list">
+                  {visibleClients.map((c) => (
+                    <ListRow
+                      key={c.id}
+                      title={c.name}
+                      subtitle={c.email || "Project link access"}
+                      active={c.id === client?.id}
+                      onClick={() => {
+                        setClientId(c.id);
+                        showMobileDetail("desk-client-detail");
+                      }}
+                    />
+                  ))}
+                  {!visibleClients.length && (
+                    <p className="desk-empty">
+                      {clients.length
+                        ? "No matching clients."
+                        : "Your clients will appear here."}
+                    </p>
+                  )}
+                </div>
+              </aside>
+              {client ? (
+                <article
+                  className="desk-sheet desk-sheet-body"
+                  ref={clientDetail}
+                >
+                  <h3
+                    id="desk-client-detail"
+                    className="desk-title"
+                    tabIndex={-1}
+                  >
+                    {client.name}
+                  </h3>
+                  {client.email && (
+                    <a className="desk-contact" href={"mailto:" + client.email}>
+                      {client.email}
+                    </a>
+                  )}
+                  <PhoneField
+                    key={client.id}
+                    kind="client"
+                    id={client.id}
+                    phone={client.phone}
+                  />
+                  <div className="desk-group">
+                    <div className="desk-group-head">
+                      <h4>Client projects</h4>
+                      <button
+                        className="quiet-button"
+                        onClick={() =>
+                          setTool({ kind: "editor", clientId: client.id })
+                        }
+                      >
+                        Add project
+                      </button>
+                    </div>
+                    {clientProjects.map((p) => (
+                      <ListRow
+                        key={p.id}
+                        title={p.title}
+                        subtitle={p.status}
+                        onClick={() => openProject(p)}
                       />
-                      {invoiceHref && (
-                        <a href={invoiceHref} target="_blank" rel="noreferrer">
-                          <Icon name="invoice" />
-                          Invoice<span aria-hidden="true">↗</span>
-                        </a>
+                    ))}
+                    {!clientProjects.length && (
+                      <p className="muted">No projects yet.</p>
+                    )}
+                  </div>
+                  <div className="desk-group">
+                    <h4>Client studio access</h4>
+                    <p className="muted">
+                      Share a personal setup link so {client.name} can sign in
+                      to their studio.
+                    </p>
+                    <div className="desk-actions">
+                      <button
+                        className="button outline small"
+                        onClick={() => startInvite(client)}
+                      >
+                        Create setup link
+                      </button>
+                      {client.email && (
+                        <button
+                          className="quiet-button"
+                          onClick={() =>
+                            startInvite({ ...client, recovery: true })
+                          }
+                        >
+                          Reset access
+                        </button>
                       )}
                     </div>
-                  </div>
-                  <ProjectArchiveControl
-                    key={"archive-" + project.id}
-                    projectId={project.id}
-                    archived={Boolean(project.archived)}
-                    onMoved={() =>
-                      setNotice(
-                        project.archived
-                          ? "Project restored to Active."
-                          : "Project moved to Archived.",
-                      )
-                    }
-                  />
-                  <ProofPanel key={project.id} projectId={project.id} studio />
-                  <div className="desk-conversation">
-                    <div>
-                      <h4>Project messages</h4>
-                      <p>
-                        {latest.get(project.id)?.content ||
-                          "Send your client a project update."}
-                      </p>
-                    </div>
-                    <button
-                      className="quiet-button"
-                      onClick={() => openConversation(project)}
-                    >
-                      Open conversation
-                    </button>
                   </div>
                 </article>
               ) : (
                 <div className="desk-sheet desk-placeholder">
-                  <Icon name="film" size={28} />
-                  <h3>
-                    {archivedFolder
-                      ? "Project archive"
-                      : projects.length
-                        ? "No active projects"
-                        : "Your first project"}
-                  </h3>
-                  <p>
-                    {archivedFolder
-                      ? "Projects move here automatically once delivered and paid."
-                      : "Create a client studio project or a one-off password link."}
-                  </p>
+                  <Icon name="user" size={28} />
+                  <h3>No clients yet</h3>
+                  <p>Invite a client to set up their personal studio.</p>
                 </div>
               )}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
 
-      {section === "Clients" && (
-        <section aria-labelledby="desk-clients">
+        {section === "Inquiries" && (
+          <InquiryInbox
+            leads={leads}
+            onInvite={(lead) =>
+              startInvite({
+                name: lead.name,
+                email: lead.email,
+                phone: lead.phone,
+              })
+            }
+            onShare={(lead) => setTool({ kind: "share", contact: lead.name })}
+          />
+        )}
+
+        <section
+          aria-labelledby="desk-messages"
+          hidden={section !== "Messages"}
+        >
           <div className="desk-section-head">
-            <h2 id="desk-clients">Clients</h2>
-            <button
-              className="button ink small"
-              onClick={() => startInvite({ name: "", email: "" })}
-            >
-              <Icon name="plus" size={16} />
-              Invite client
-            </button>
+            <h2 id="desk-messages">Messages</h2>
           </div>
           <div className="desk-columns">
-            <aside className="desk-directory" aria-label="Client directory">
-              <label className="field">
-                Find a client
-                <input
-                  type="search"
-                  placeholder="Name or email"
-                  value={clientSearch}
-                  onChange={(e) => setClientSearch(e.target.value)}
-                />
-              </label>
+            <aside
+              className="desk-directory desk-inbox"
+              aria-label="Conversations"
+            >
+              <h3>Conversations</h3>
               <div className="desk-list">
-                {visibleClients.map((c) => (
-                  <ListRow
-                    key={c.id}
-                    title={c.name}
-                    subtitle={c.email || "Project link access"}
-                    active={c.id === client?.id}
-                    onClick={() => {
-                      setClientId(c.id);
-                      showMobileDetail("desk-client-detail");
-                    }}
-                  />
-                ))}
-                {!visibleClients.length && (
-                  <p className="desk-empty">
-                    {clients.length
-                      ? "No matching clients."
-                      : "Your clients will appear here."}
-                  </p>
-                )}
-              </div>
-            </aside>
-            {client ? (
-              <article className="desk-sheet desk-sheet-body">
-                <h3
-                  id="desk-client-detail"
-                  className="desk-title"
-                  tabIndex={-1}
-                >
-                  {client.name}
-                </h3>
-                {client.email && (
-                  <a className="desk-contact" href={"mailto:" + client.email}>
-                    {client.email}
-                  </a>
-                )}
-                <PhoneField
-                  key={client.id}
-                  kind="client"
-                  id={client.id}
-                  phone={client.phone}
-                />
-                <div className="desk-group">
-                  <div className="desk-group-head">
-                    <h4>Client projects</h4>
-                    <button
-                      className="quiet-button"
-                      onClick={() =>
-                        setTool({ kind: "editor", clientId: client.id })
-                      }
-                    >
-                      Add project
-                    </button>
-                  </div>
-                  {clientProjects.map((p) => (
+                {listedThreads.map((p) => {
+                  const n = latest.get(p.id);
+                  const sender =
+                    n?.sender === "studio"
+                      ? "You"
+                      : clientById.get(p.client_id)?.name || "Client";
+                  return (
                     <ListRow
                       key={p.id}
                       title={p.title}
-                      subtitle={p.status}
-                      onClick={() => openProject(p)}
+                      subtitle={
+                        n ? sender + " · " + n.content : "New conversation"
+                      }
+                      active={messageProject?.id === p.id}
+                      onClick={() => {
+                        setMessageProjectId(p.id);
+                        showMobileDetail("desk-message-detail");
+                      }}
                     />
-                  ))}
-                  {!clientProjects.length && (
-                    <p className="muted">No projects yet.</p>
+                  );
+                })}
+                {!listedThreads.length && (
+                  <p className="desk-empty">No conversations yet.</p>
+                )}
+              </div>
+            </aside>
+            {messageProject ? (
+              <div className="desk-sheet desk-thread" ref={threadDetail}>
+                <div className="desk-sheet-body">
+                  <p className="label">{messageOwner?.name}</p>
+                  <h3
+                    id="desk-message-detail"
+                    className="desk-title"
+                    tabIndex={-1}
+                  >
+                    {messageProject.title}
+                  </h3>
+                  <button
+                    className="quiet-button"
+                    onClick={() => openProject(messageProject)}
+                  >
+                    Open project
+                  </button>
+                </div>
+                <Thread
+                  key={messageProject.id}
+                  projectId={messageProject.id}
+                  studio
+                  notes={notes.filter(
+                    (n) => n.project_id === messageProject.id,
                   )}
-                </div>
-                <div className="desk-group">
-                  <h4>Client studio access</h4>
-                  <p className="muted">
-                    Share a personal setup link so {client.name} can sign in to
-                    their studio.
-                  </p>
-                  <div className="desk-actions">
-                    <button
-                      className="button outline small"
-                      onClick={() => startInvite(client)}
-                    >
-                      Create setup link
-                    </button>
-                    {client.email && (
-                      <button
-                        className="quiet-button"
-                        onClick={() =>
-                          startInvite({ ...client, recovery: true })
-                        }
-                      >
-                        Reset access
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </article>
+                />
+              </div>
             ) : (
               <div className="desk-sheet desk-placeholder">
-                <Icon name="user" size={28} />
-                <h3>No clients yet</h3>
-                <p>Invite a client to set up their personal studio.</p>
+                <Icon name="chat" size={28} />
+                <h3>Project conversations</h3>
+                <p>Open a project to send the first message.</p>
               </div>
             )}
           </div>
         </section>
-      )}
-
-      {section === "Inquiries" && (
-        <InquiryInbox
-          leads={leads}
-          onInvite={(lead) =>
-            startInvite({
-              name: lead.name,
-              email: lead.email,
-              phone: lead.phone,
-            })
-          }
-          onShare={(lead) => setTool({ kind: "share", contact: lead.name })}
-        />
-      )}
-
-      <section aria-labelledby="desk-messages" hidden={section !== "Messages"}>
-        <div className="desk-section-head">
-          <h2 id="desk-messages">Messages</h2>
-        </div>
-        <div className="desk-columns">
-          <aside
-            className="desk-directory desk-inbox"
-            aria-label="Conversations"
-          >
-            <h3>Conversations</h3>
-            <div className="desk-list">
-              {listedThreads.map((p) => {
-                const n = latest.get(p.id);
-                const sender =
-                  n?.sender === "studio"
-                    ? "You"
-                    : clientById.get(p.client_id)?.name || "Client";
-                return (
-                  <ListRow
-                    key={p.id}
-                    title={p.title}
-                    subtitle={
-                      n ? sender + " · " + n.content : "New conversation"
-                    }
-                    active={messageProject?.id === p.id}
-                    onClick={() => {
-                      setMessageProjectId(p.id);
-                      showMobileDetail("desk-message-detail");
-                    }}
-                  />
-                );
-              })}
-              {!listedThreads.length && (
-                <p className="desk-empty">No conversations yet.</p>
-              )}
-            </div>
-          </aside>
-          {messageProject ? (
-            <div className="desk-sheet desk-thread">
-              <div className="desk-sheet-body">
-                <p className="label">{messageOwner?.name}</p>
-                <h3
-                  id="desk-message-detail"
-                  className="desk-title"
-                  tabIndex={-1}
-                >
-                  {messageProject.title}
-                </h3>
-                <button
-                  className="quiet-button"
-                  onClick={() => openProject(messageProject)}
-                >
-                  Open project
-                </button>
-              </div>
-              <Thread
-                key={messageProject.id}
-                projectId={messageProject.id}
-                studio
-                notes={notes.filter((n) => n.project_id === messageProject.id)}
-              />
-            </div>
-          ) : (
-            <div className="desk-sheet desk-placeholder">
-              <Icon name="chat" size={28} />
-              <h3>Project conversations</h3>
-              <p>Open a project to send the first message.</p>
-            </div>
-          )}
-        </div>
-      </section>
+      </div>
 
       {tool && (
         <ToolDialog
