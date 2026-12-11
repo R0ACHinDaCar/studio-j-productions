@@ -33,6 +33,36 @@
   html[data-route-motion="services"]::view-transition-new(root) {
     animation-duration: 440ms;
   }
+  /* Keep the navigation steady above the outgoing and incoming page images. */
+  html[data-nav-motion]::view-transition {
+    background: var(--paper);
+  }
+  html[data-nav-motion]::view-transition-old(root) {
+    animation: menu-page-recedes 650ms ease-out both;
+    mix-blend-mode: normal;
+  }
+  html[data-nav-motion]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  html[data-nav-motion="work"]::view-transition-new(root),
+  main[data-nav-entry="work"] :is(.page-intro, .film-image) {
+    animation: gallery-gate 780ms cubic-bezier(0.35, 0.02, 0.17, 1) both;
+  }
+  html[data-nav-motion="services"]::view-transition-new(root),
+  main[data-nav-entry="services"] :is(.page-intro, .service-detail) {
+    animation: services-sweep 820ms cubic-bezier(0.42, 0.03, 0.17, 1) both;
+  }
+  html[data-nav-motion="about"]::view-transition-new(root),
+  main[data-nav-entry="about"] .page-intro {
+    animation: about-dissolve 1180ms cubic-bezier(0.32, 0.04, 0.23, 1) both;
+  }
+  html[data-nav-motion="about"] .about-grid figure {
+    view-transition-name: about-portrait;
+  }
+  html[data-nav-motion="about"]::view-transition-new(about-portrait),
+  main[data-nav-entry="about"] .about-grid figure {
+    animation: portrait-focus 1180ms cubic-bezier(0.32, 0.04, 0.23, 1) both;
+  }
   html[data-route-motion]::view-transition {
     pointer-events: none;
   }
@@ -52,6 +82,58 @@
     :is(.page-intro, .brief-page .brief-print, .service-detail:target) {
       animation: page-arrives 360ms cubic-bezier(0.22, 0.72, 0.22, 1) backwards;
     }
+  }
+}
+@keyframes menu-page-recedes {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes gallery-gate {
+  from {
+    clip-path: inset(43% 5% 43% round 4px);
+    transform: scale(1.035);
+  }
+  to {
+    clip-path: inset(0 round 0);
+    transform: scale(1);
+  }
+}
+@keyframes services-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-2.5%);
+  }
+  to {
+    clip-path: inset(0);
+    transform: translateX(0);
+  }
+}
+@keyframes about-dissolve {
+  0% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes portrait-focus {
+  from {
+    opacity: 0;
+    filter: blur(9px);
+    transform: scale(1.065);
+  }
+  35% {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
   }
 }
 @keyframes page-leaves {

@@ -70,7 +70,9 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   transform: rotate(1.5deg);
-  box-shadow: 0 2px 5px #27251c0b, 0 18px 35px -22px #38312666;
+  box-shadow:
+    0 2px 5px #27251c0b,
+    0 18px 35px -22px #38312666;
 }
 
 .client-print img {
@@ -94,5 +96,52 @@
   .client-print img {
     aspect-ratio: 2.35;
     object-position: 50% 49%;
+  }
+}
+
+.setup-invite {
+  grid-template-columns: minmax(0, 28rem);
+  justify-content: center;
+  text-align: center;
+}
+.setup-invite .client-signin > p:not(.label) {
+  margin-inline: auto;
+}
+.setup-invite .setup-links {
+  justify-content: center;
+}
+.setup-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.5rem;
+  margin-top: 1.5rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+.setup-links .text-link {
+  font-size: 0.88rem;
+  padding-block: 0.65rem;
+}
+.recovery-print {
+  transform: rotate(-1.2deg);
+}
+.recovery-print img {
+  aspect-ratio: 6 / 5;
+}
+.recovery-print figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.15rem 0.15rem;
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+@media (max-width: 760px) {
+  .setup-invite {
+    align-content: center;
+  }
+  .recovery-print img {
+    aspect-ratio: 2.35;
   }
 }

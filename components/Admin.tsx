@@ -1,19 +1,126 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   type Client,
+  type Lead,
   type Note,
   type Project,
-  type Lead,
   webLink,
 } from "@/lib/studio";
 import { SignOut } from "./Auth";
 import { Icon } from "./Icon";
 import { InviteForm, type Recipient } from "./InviteForm";
-import { Thread } from "./Thread";
 import { ProjectEditor } from "./ProjectEditor";
 import { ShareProject } from "./ShareProject";
+import { Thread } from "./Thread";
+
+const sections = ["Projects", "Clients", "Inquiries", "Messages"] as const;
+type Section = (typeof sections)[number];
+type Tool =
+  | { kind: "choose" }
+  | { kind: "editor"; clientId: string; project?: Project }
+  | { kind: "share"; project?: Project; contact?: string }
+  | { kind: "invite"; recipient: Recipient };
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "America/New_York",
+});
+
+function ToolDialog({
+  label,
+  close,
+  children,
+}: {
+  label: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    const previous = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      const fallback = document.querySelector<HTMLElement>(
+        ".desk-sections [aria-pressed='true']",
+      );
+      (previous instanceof HTMLElement && previous.isConnected
+        ? previous
+        : fallback
+      )?.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog?.open && !dialog.contains(document.activeElement))
+      dialog.focus();
+  }, [label]);
+  return (
+    <dialog
+      tabIndex={-1}
+      ref={ref}
+      className="desk-dialog"
+      aria-label={label}
+      onCancel={close}
+    >
+      {children}
+    </dialog>
+  );
+}
+
+function showMobileDetail(id: string) {
+  if (window.innerWidth > 720) return;
+  window.requestAnimationFrame(() => {
+    const heading = document.getElementById(id);
+    if (!heading || heading.closest("[hidden]")) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  });
+}
+
+function ListRow({
+  title,
+  subtitle,
+  active,
+  onClick,
+  trailing,
+}: {
+  title: string;
+  subtitle?: string;
+  active?: boolean;
+  onClick: () => void;
+  trailing?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="desk-row"
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      <span>
+        <strong>{title}</strong>
+        {subtitle && <small>{subtitle}</small>}
+      </span>
+      {trailing ?? (
+        <span className="desk-chevron" aria-hidden="true">
+          ›
+        </span>
+      )}
+    </button>
+  );
+}
 
 export function Admin({
   clients,
@@ -27,158 +134,364 @@ export function Admin({
   leads: Lead[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"Clients" | "Inquiries" | "Messages">(
-    "Clients",
+  const [section, setSection] = useState<Section>("Projects");
+  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [clientId, setClientId] = useState(
+    projects[0]?.client_id ?? clients[0]?.id ?? "",
   );
-  const [clientId, setClientId] = useState(clients[0]?.id ?? ""),
-    [projectId, setProjectId] = useState("");
-  const [invite, setInvite] = useState<Recipient | null>(null);
-  const [sharing, setSharing] = useState<{ project?: Project } | null>(null);
-  const [editor, setEditor] = useState<"edit" | "new" | null>(null);
-  const [search, setSearch] = useState(""),
-    [notice, setNotice] = useState("");
-  const filtered = clients.filter((c) =>
-    (c.name + " " + c.email).toLowerCase().includes(search.toLowerCase()),
+  const [projectSearch, setProjectSearch] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
+  const [messageProjectId, setMessageProjectId] = useState<string | null>(null);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [notice, setNotice] = useState("");
+  const project = projects.find((p) => p.id === projectId) ?? projects[0];
+  const client = clients.find((c) => c.id === clientId) ?? clients[0];
+  const clientById = new Map(clients.map((c) => [c.id, c]));
+  const owner = project && clientById.get(project.client_id);
+  const latest = new Map<string, Note>();
+  for (const n of notes) latest.set(n.project_id, n);
+  const conversations = projects
+    .filter((p) => latest.has(p.id))
+    .sort((a, b) =>
+      latest.get(b.id)!.created_at.localeCompare(latest.get(a.id)!.created_at),
+    );
+  const messageProject =
+    projects.find((p) => p.id === messageProjectId) ?? conversations[0];
+  const listedThreads =
+    messageProject && !latest.has(messageProject.id)
+      ? [messageProject, ...conversations]
+      : conversations;
+  const messageOwner =
+    messageProject && clientById.get(messageProject.client_id);
+  const projectQuery = projectSearch.trim().toLowerCase();
+  const visibleProjects = projects.filter((p) => {
+    const c = clientById.get(p.client_id);
+    return [p.title, p.status, c?.name, c?.email]
+      .join(" ")
+      .toLowerCase()
+      .includes(projectQuery);
+  });
+  const clientQuery = clientSearch.trim().toLowerCase();
+  const visibleClients = clients.filter((c) =>
+    [c.name, c.email].join(" ").toLowerCase().includes(clientQuery),
   );
-  const client = clients.find((c) => c.id === clientId),
-    clientProjects = projects.filter((p) => p.client_id === clientId);
-  const project =
-    clientProjects.find((p) => p.id === projectId) ?? clientProjects[0];
-  function chooseClient(id: string) {
-    setClientId(id);
-    setProjectId("");
-    setEditor(null);
+  const counts = {
+    Projects: projects.length,
+    Clients: clients.length,
+    Inquiries: leads.length,
+    Messages: conversations.length,
+  };
+  const clientProjects = projects.filter((p) => p.client_id === client?.id);
+  const closeTool = () => setTool(null);
+
+  function openProject(p: Project) {
+    setProjectId(p.id);
+    setClientId(p.client_id);
+    setProjectSearch("");
     setNotice("");
+    setSection("Projects");
   }
-  function startInvite(recipient: Recipient) {
-    setSharing(null);
-    setInvite(recipient);
-    setTab("Clients");
-    setNotice("");
-    window.scrollTo({ top: 0 });
+  function openClient(c: Client) {
+    setClientId(c.id);
+    setClientSearch("");
+    setSection("Clients");
   }
-  function saved(id: string) {
-    setEditor(null);
+  function saved(id: string, ownerId: string) {
     setProjectId(id);
+    setClientId(ownerId);
+    setProjectSearch("");
+    setSection("Projects");
     setNotice("Project saved.");
+    closeTool();
     router.refresh();
   }
-  function startShare(project?: Project) {
-    setInvite(null);
-    setSharing({ project });
-    setTab("Clients");
-    window.scrollTo({ top: 0 });
+  function openConversation(p: Project) {
+    setMessageProjectId(p.id);
+    setSection("Messages");
   }
+  function startInvite(recipient: Recipient) {
+    setTool({ kind: "invite", recipient });
+  }
+
   return (
-    <main id="main" className="wrap workspace admin">
-      <header className="workspace-heading">
+    <main id="main" className="wrap workspace admin studio-desk">
+      <header className="workspace-heading desk-heading">
         <div>
           <p className="label">Studio admin</p>
-          <h1>Studio desk.</h1>
+          <h1>
+            Studio <em>desk.</em>
+          </h1>
         </div>
         <SignOut />
       </header>
-      <div className="admin-tools">
-        <nav className="tabs" aria-label="Studio sections">
-          {(["Clients", "Inquiries", "Messages"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tab === t}
-              onClick={() => {
-                setTab(t);
-                setInvite(null);
-                setSharing(null);
-              }}
-            >
-              {t}
-            </button>
-          ))}
-        </nav>
-        <div className="button-row">
-          <button className="button outline small" onClick={() => startShare()}>
-            New one-off project
-          </button>
+      <nav className="desk-sections" aria-label="Studio sections">
+        {sections.map((name) => (
           <button
-            className="button ink small"
-            onClick={() => startInvite({ name: "", email: "" })}
+            key={name}
+            type="button"
+            aria-pressed={section === name}
+            onClick={() => {
+              setNotice("");
+              setSection(name);
+            }}
           >
-            <Icon name="plus" size={16} />
-            Invite client
+            {name} <span>{counts[name]}</span>
           </button>
-        </div>
-      </div>
-      {sharing && (
-        <ShareProject
-          key={sharing.project?.id ?? "new-share"}
-          project={sharing.project}
-          onClose={() => setSharing(null)}
-          onCreated={(id, pid) => {
-            chooseClient(id);
-            setProjectId(pid);
-            setSearch("");
-            router.refresh();
-          }}
-        />
-      )}
-      {invite && (
-        <InviteForm
-          key={invite.email + String(invite.recovery)}
-          initial={invite}
-          onPrepared={(id) => {
-            chooseClient(id);
-            setSearch("");
-          }}
-          onClose={() => setInvite(null)}
-        />
-      )}
-      {tab === "Clients" && (
-        <div className="admin-columns">
-          <aside className="workspace-card client-list">
-            <label className="field">
-              Find a client
-              <input
-                type="search"
-                value={search}
-                placeholder="Name or email"
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-            <div className="client-buttons">
-              {filtered.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  aria-pressed={c.id === clientId}
-                  onClick={() => {
-                    chooseClient(c.id);
-                    setInvite(null);
-                    setSharing(null);
-                  }}
-                >
-                  <strong>{c.name}</strong>
-                  <span>{c.email}</span>
-                </button>
-              ))}
-              {!filtered.length && (
-                <p className="muted">No matching clients.</p>
-              )}
-            </div>
-          </aside>
-          <div className="admin-detail">
-            {client ? (
-              <>
-                <section className="workspace-card">
-                  <div className="card-title">
+        ))}
+      </nav>
+
+      {section === "Projects" && (
+        <section aria-labelledby="desk-projects">
+          <div className="desk-section-head">
+            <h2 id="desk-projects">Projects</h2>
+            <button
+              className="button ink small"
+              onClick={() => setTool({ kind: "choose" })}
+            >
+              <Icon name="plus" size={16} />
+              New project
+            </button>
+          </div>
+          <div className="desk-columns">
+            <aside className="desk-directory" aria-label="Project directory">
+              <label className="field">
+                Find a project
+                <input
+                  type="search"
+                  placeholder="Project, client or status"
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                />
+              </label>
+              <div className="desk-list">
+                {visibleProjects.map((p) => (
+                  <ListRow
+                    key={p.id}
+                    title={p.title}
+                    subtitle={clientById.get(p.client_id)?.name}
+                    active={p.id === project?.id}
+                    onClick={() => {
+                      setProjectId(p.id);
+                      setClientId(p.client_id);
+                      setNotice("");
+                      showMobileDetail("desk-project-detail");
+                    }}
+                  />
+                ))}
+                {!visibleProjects.length && (
+                  <p className="desk-empty">
+                    {projects.length
+                      ? "No matching projects."
+                      : "Your projects will appear here."}
+                  </p>
+                )}
+              </div>
+            </aside>
+            <div className="desk-detail">
+              {project ? (
+                <article className="desk-sheet">
+                  {webLink(project.thumbnail_url) && (
+                    <img
+                      className="desk-cover"
+                      loading="lazy"
+                      alt=""
+                      src={webLink(project.thumbnail_url)!}
+                    />
+                  )}
+                  <div className="desk-sheet-body">
+                    <div className="desk-project-meta">
+                      {owner && (
+                        <button
+                          className="desk-owner"
+                          onClick={() => openClient(owner)}
+                        >
+                          <Icon name="user" size={15} />
+                          {owner.name}
+                        </button>
+                      )}
+                      <span className="status-chip">{project.status}</span>
+                    </div>
+                    <h3
+                      id="desk-project-detail"
+                      className="desk-title"
+                      tabIndex={-1}
+                    >
+                      {project.title}
+                    </h3>
+                    {project.description && (
+                      <p className="desk-description">{project.description}</p>
+                    )}
+                    <div className="desk-actions">
+                      <button
+                        className="button ink small"
+                        onClick={() => setTool({ kind: "share", project })}
+                      >
+                        Share project
+                      </button>
+                      <button
+                        className="button outline small"
+                        onClick={() =>
+                          setTool({
+                            kind: "editor",
+                            clientId: project.client_id,
+                            project,
+                          })
+                        }
+                      >
+                        Edit project
+                      </button>
+                    </div>
+                    {notice && (
+                      <p role="status" className="fine">
+                        {notice}
+                      </p>
+                    )}
+                    {(webLink(project.nas_link) ||
+                      webLink(project.invoice_link)) && (
+                      <div className="desk-resources">
+                        {webLink(project.nas_link) && (
+                          <a
+                            href={webLink(project.nas_link)!}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Icon name="file" />
+                            Project files<span aria-hidden="true">↗</span>
+                          </a>
+                        )}
+                        {webLink(project.invoice_link) && (
+                          <a
+                            href={webLink(project.invoice_link)!}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Icon name="invoice" />
+                            Invoice<span aria-hidden="true">↗</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="desk-conversation">
                     <div>
-                      <p className="label">Client</p>
-                      <h2>{client.name}</h2>
-                      <p className="muted">
-                        {client.email || "Project link access"}
+                      <h4>Project messages</h4>
+                      <p>
+                        {latest.get(project.id)?.content ||
+                          "Send your client a project update."}
                       </p>
                     </div>
+                    <button
+                      className="quiet-button"
+                      onClick={() => openConversation(project)}
+                    >
+                      Open conversation
+                    </button>
                   </div>
-                  <div className="button-row">
+                </article>
+              ) : (
+                <div className="desk-sheet desk-placeholder">
+                  <Icon name="film" size={28} />
+                  <h3>Your first project</h3>
+                  <p>
+                    Create a client studio project or a one-off password link.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {section === "Clients" && (
+        <section aria-labelledby="desk-clients">
+          <div className="desk-section-head">
+            <h2 id="desk-clients">Clients</h2>
+            <button
+              className="button ink small"
+              onClick={() => startInvite({ name: "", email: "" })}
+            >
+              <Icon name="plus" size={16} />
+              Invite client
+            </button>
+          </div>
+          <div className="desk-columns">
+            <aside className="desk-directory" aria-label="Client directory">
+              <label className="field">
+                Find a client
+                <input
+                  type="search"
+                  placeholder="Name or email"
+                  value={clientSearch}
+                  onChange={(e) => setClientSearch(e.target.value)}
+                />
+              </label>
+              <div className="desk-list">
+                {visibleClients.map((c) => (
+                  <ListRow
+                    key={c.id}
+                    title={c.name}
+                    subtitle={c.email || "Project link access"}
+                    active={c.id === client?.id}
+                    onClick={() => {
+                      setClientId(c.id);
+                      showMobileDetail("desk-client-detail");
+                    }}
+                  />
+                ))}
+                {!visibleClients.length && (
+                  <p className="desk-empty">
+                    {clients.length
+                      ? "No matching clients."
+                      : "Your clients will appear here."}
+                  </p>
+                )}
+              </div>
+            </aside>
+            {client ? (
+              <article className="desk-sheet desk-sheet-body">
+                <h3
+                  id="desk-client-detail"
+                  className="desk-title"
+                  tabIndex={-1}
+                >
+                  {client.name}
+                </h3>
+                {client.email && (
+                  <a className="desk-contact" href={"mailto:" + client.email}>
+                    {client.email}
+                  </a>
+                )}
+                <div className="desk-group">
+                  <div className="desk-group-head">
+                    <h4>Client projects</h4>
+                    <button
+                      className="quiet-button"
+                      onClick={() =>
+                        setTool({ kind: "editor", clientId: client.id })
+                      }
+                    >
+                      Add project
+                    </button>
+                  </div>
+                  {clientProjects.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      title={p.title}
+                      subtitle={p.status}
+                      onClick={() => openProject(p)}
+                    />
+                  ))}
+                  {!clientProjects.length && (
+                    <p className="muted">No projects yet.</p>
+                  )}
+                </div>
+                <div className="desk-group">
+                  <h4>Client studio access</h4>
+                  <p className="muted">
+                    Share a personal setup link so {client.name} can sign in to
+                    their studio.
+                  </p>
+                  <div className="desk-actions">
                     <button
                       className="button outline small"
                       onClick={() => startInvite(client)}
@@ -196,136 +509,70 @@ export function Admin({
                       </button>
                     )}
                   </div>
-                </section>
-                <section className="workspace-card">
-                  <div className="card-title">
-                    <h3>Projects</h3>
-                    <button
-                      className="quiet-button"
-                      onClick={() => setEditor("new")}
-                    >
-                      Add project
-                    </button>
-                  </div>
-                  {clientProjects.length ? (
-                    <>
-                      <label className="field">
-                        Project
-                        <select
-                          value={project?.id}
-                          onChange={(e) => {
-                            setProjectId(e.target.value);
-                            setEditor(null);
-                            setNotice("");
-                          }}
-                        >
-                          {clientProjects.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {project && (
-                        <div className="admin-project">
-                          <span className="status-chip">{project.status}</span>
-                          {project.description && <p>{project.description}</p>}
-                          <div className="button-row">
-                            {webLink(project.nas_link) && (
-                              <a
-                                className="text-link"
-                                href={webLink(project.nas_link)!}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Files
-                              </a>
-                            )}
-                            {webLink(project.invoice_link) && (
-                              <a
-                                className="text-link"
-                                href={webLink(project.invoice_link)!}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Invoice
-                              </a>
-                            )}
-                            <button
-                              className="quiet-button"
-                              onClick={() => setEditor("edit")}
-                            >
-                              Edit project
-                            </button>
-                            <button
-                              className="button outline small"
-                              onClick={() => startShare(project)}
-                            >
-                              Share project
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <p className="muted">
-                      No projects yet. Add the first one above.
-                    </p>
-                  )}
-                </section>
-                {editor && (
-                  <ProjectEditor
-                    key={editor + clientId + (project?.id ?? "")}
-                    clientId={clientId}
-                    project={editor === "edit" ? project : undefined}
-                    onSaved={saved}
-                    onCancel={() => setEditor(null)}
-                  />
-                )}
-                {notice && (
-                  <p role="status" className="fine">
-                    {notice}
-                  </p>
-                )}
-                {project && (
-                  <Thread
-                    key={project.id}
-                    projectId={project.id}
-                    notes={notes.filter((n) => n.project_id === project.id)}
-                    studio
-                  />
-                )}
-              </>
+                </div>
+              </article>
             ) : (
-              <section className="workspace-card">
-                <h3>Select a client</h3>
-                <p className="muted">
-                  Choose a client or invite someone to start their workspace.
-                </p>
-              </section>
+              <div className="desk-sheet desk-placeholder">
+                <Icon name="user" size={28} />
+                <h3>No clients yet</h3>
+                <p>Invite a client to set up their personal studio.</p>
+              </div>
             )}
           </div>
-        </div>
+        </section>
       )}
-      {tab === "Inquiries" && (
-        <section className="workspace-card">
-          <h2>Project inquiries</h2>
-          {leads.length ? (
-            <div className="inbox">
-              {leads.map((l) => (
-                <details key={l.id}>
-                  <summary>
+
+      {section === "Inquiries" && (
+        <section aria-labelledby="desk-inquiries">
+          <div className="desk-section-head">
+            <h2 id="desk-inquiries">Project inquiries</h2>
+          </div>
+          <div className="desk-sheet desk-leads">
+            {leads.map((l) => (
+              <details key={l.id}>
+                <summary>
+                  <span>
                     <strong>{l.name}</strong>
-                    <span>
-                      {l.service} · {l.location}
-                    </span>
-                  </summary>
-                  <div className="lead-details">
-                    <a href={"mailto:" + l.email}>{l.email}</a>
-                    {l.phone && <p>{l.phone}</p>}
-                    {l.date && <p>Shoot date · {l.date}</p>}
-                    {l.budget && <p>{l.budget}</p>}
-                    {l.details && <p>{l.details}</p>}
+                    <small>
+                      {[l.service, l.location].filter(Boolean).join(" · ")}
+                    </small>
+                  </span>
+                  <time dateTime={l.created_at}>
+                    {dateFormat.format(new Date(l.created_at))}
+                  </time>
+                </summary>
+                <div className="desk-lead-body">
+                  <dl className="desk-facts">
+                    <div>
+                      <dt>Email</dt>
+                      <dd>
+                        <a href={"mailto:" + l.email}>{l.email}</a>
+                      </dd>
+                    </div>
+                    {l.phone && (
+                      <div>
+                        <dt>Phone</dt>
+                        <dd>{l.phone}</dd>
+                      </div>
+                    )}
+                    {l.date && (
+                      <div>
+                        <dt>Shoot date</dt>
+                        <dd>{l.date}</dd>
+                      </div>
+                    )}
+                    {l.budget && (
+                      <div>
+                        <dt>Budget</dt>
+                        <dd>{l.budget}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {l.details && <p className="desk-description">{l.details}</p>}
+                  <div className="desk-actions">
+                    <a className="button ink small" href={"mailto:" + l.email}>
+                      Reply by email
+                    </a>
                     <button
                       className="button outline small"
                       onClick={() =>
@@ -334,51 +581,222 @@ export function Admin({
                     >
                       Invite this client
                     </button>
+                    <button
+                      className="quiet-button"
+                      onClick={() =>
+                        setTool({ kind: "share", contact: l.name })
+                      }
+                    >
+                      New one-off project
+                    </button>
                   </div>
-                </details>
-              ))}
-            </div>
-          ) : (
-            <p className="muted">New booking requests will appear here.</p>
-          )}
-        </section>
-      )}
-      {tab === "Messages" && (
-        <section className="workspace-card">
-          <h2>Messages</h2>
-          <div className="inbox">
-            {[...notes]
-              .reverse()
-              .filter(
-                (n, i, arr) =>
-                  arr.findIndex((row) => row.project_id === n.project_id) === i,
-              )
-              .map((n) => {
-                const p = projects.find((row) => row.id === n.project_id);
-                if (!p) return null;
-                return (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => {
-                      chooseClient(p.client_id);
-                      setProjectId(p.id);
-                      setTab("Clients");
-                    }}
-                  >
-                    <strong>{p.title}</strong>
-                    <span>
-                      {n.sender === "studio" ? "Studio J" : "Client"} ·{" "}
-                      {n.content}
-                    </span>
-                  </button>
-                );
-              })}
-            {!notes.length && (
-              <p className="muted">Project conversations will appear here.</p>
+                </div>
+              </details>
+            ))}
+            {!leads.length && (
+              <p className="desk-empty">
+                New booking requests will appear here.
+              </p>
             )}
           </div>
         </section>
+      )}
+
+      <section aria-labelledby="desk-messages" hidden={section !== "Messages"}>
+        <div className="desk-section-head">
+          <h2 id="desk-messages">Messages</h2>
+        </div>
+        <div className="desk-columns">
+          <aside
+            className="desk-directory desk-inbox"
+            aria-label="Conversations"
+          >
+            <h3>Conversations</h3>
+            <div className="desk-list">
+              {listedThreads.map((p) => {
+                const n = latest.get(p.id);
+                const sender =
+                  n?.sender === "studio"
+                    ? "You"
+                    : clientById.get(p.client_id)?.name || "Client";
+                return (
+                  <ListRow
+                    key={p.id}
+                    title={p.title}
+                    subtitle={
+                      n ? sender + " · " + n.content : "New conversation"
+                    }
+                    active={messageProject?.id === p.id}
+                    onClick={() => {
+                      setMessageProjectId(p.id);
+                      showMobileDetail("desk-message-detail");
+                    }}
+                  />
+                );
+              })}
+              {!listedThreads.length && (
+                <p className="desk-empty">No conversations yet.</p>
+              )}
+            </div>
+          </aside>
+          {messageProject ? (
+            <div className="desk-sheet desk-thread">
+              <div className="desk-sheet-body">
+                <p className="label">{messageOwner?.name}</p>
+                <h3
+                  id="desk-message-detail"
+                  className="desk-title"
+                  tabIndex={-1}
+                >
+                  {messageProject.title}
+                </h3>
+                <button
+                  className="quiet-button"
+                  onClick={() => openProject(messageProject)}
+                >
+                  Open project
+                </button>
+              </div>
+              <Thread
+                key={messageProject.id}
+                projectId={messageProject.id}
+                studio
+                notes={notes.filter((n) => n.project_id === messageProject.id)}
+              />
+            </div>
+          ) : (
+            <div className="desk-sheet desk-placeholder">
+              <Icon name="chat" size={28} />
+              <h3>Project conversations</h3>
+              <p>Open a project to send the first message.</p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {tool && (
+        <ToolDialog
+          label={
+            {
+              choose: "New project",
+              editor:
+                tool.kind === "editor" && tool.project
+                  ? "Edit project"
+                  : "New project",
+              invite: "Client studio access",
+              share: "Password-protected project access",
+            }[tool.kind]
+          }
+          close={closeTool}
+        >
+          {tool.kind === "choose" && (
+            <div className="desk-dialog-body">
+              <div className="card-title">
+                <h2>New project</h2>
+                <button
+                  className="icon-button"
+                  aria-label="Close new project"
+                  onClick={closeTool}
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+              <div className="desk-choice-list">
+                <button
+                  onClick={() =>
+                    client
+                      ? setTool({ kind: "editor", clientId: client.id })
+                      : startInvite({ name: "", email: "" })
+                  }
+                >
+                  <Icon name="user" />
+                  <span>
+                    <strong>Client studio project</strong>
+                    <small>
+                      {client
+                        ? "Add a project to a client’s personal studio."
+                        : "Invite your first client to their personal studio."}
+                    </small>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+                <button onClick={() => setTool({ kind: "share" })}>
+                  <Icon name="film" />
+                  <span>
+                    <strong>New one-off project</strong>
+                    <small>Share one project with a link and a password.</small>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </div>
+              {clients.length > 0 && (
+                <button
+                  className="quiet-button desk-invite-new"
+                  onClick={() => startInvite({ name: "", email: "" })}
+                >
+                  Invite a new client
+                </button>
+              )}
+            </div>
+          )}
+          {tool.kind === "editor" && (
+            <>
+              <div className="desk-editor-context">
+                {tool.project ? (
+                  <p className="label">{clientById.get(tool.clientId)?.name}</p>
+                ) : (
+                  <label className="field">
+                    Client studio
+                    <select
+                      value={tool.clientId}
+                      onChange={(e) =>
+                        setTool({ ...tool, clientId: e.target.value })
+                      }
+                    >
+                      {clients.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                          {c.email ? " · " + c.email : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              <ProjectEditor
+                project={tool.project}
+                clientId={tool.clientId}
+                onSaved={(id) => saved(id, tool.clientId)}
+                onCancel={closeTool}
+              />
+            </>
+          )}
+          {tool.kind === "invite" && (
+            <InviteForm
+              initial={tool.recipient}
+              onClose={closeTool}
+              onPrepared={(id) => {
+                setClientId(id);
+                setClientSearch("");
+                setSection("Clients");
+              }}
+            />
+          )}
+          {tool.kind === "share" && (
+            <ShareProject
+              project={tool.project}
+              initialContact={tool.contact}
+              onClose={closeTool}
+              onCreated={(id, pid) => {
+                setClientId(id);
+                setProjectId(pid);
+                setProjectSearch("");
+                setSection("Projects");
+                router.refresh();
+              }}
+            />
+          )}
+        </ToolDialog>
       )}
     </main>
   );

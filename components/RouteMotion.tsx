@@ -21,20 +21,20 @@ type Handoff = {
   finish: () => void;
 };
 let handoff: Handoff | undefined;
+let pendingMenuEntrance: string | undefined;
 
-export default function MotionLink(props: ComponentProps<typeof Link>) {
+export default function MotionLink({
+  navMotion = false,
+  ...props
+}: ComponentProps<typeof Link> & { navMotion?: boolean }) {
   const router = useRouter();
   return (
     <Link
       {...props}
       onNavigate={(event) => {
         if (props.onNavigate) return props.onNavigate(event);
-        if (
-          typeof props.href !== "string" ||
-          !document.startViewTransition ||
-          reducedMotion()
-        )
-          return;
+        pendingMenuEntrance = undefined;
+        if (typeof props.href !== "string" || reducedMotion()) return;
         const target = new URL(props.href, location.href);
         if (
           target.origin !== location.origin ||
@@ -45,6 +45,10 @@ export default function MotionLink(props: ComponentProps<typeof Link>) {
           return;
 
         handoff?.finish();
+        if (!document.startViewTransition) {
+          if (navMotion) pendingMenuEntrance = target.pathname;
+          return;
+        }
         event.preventDefault();
         const root = document.documentElement;
         const service =
@@ -54,6 +58,7 @@ export default function MotionLink(props: ComponentProps<typeof Link>) {
           : null;
         oldTitle?.classList.add("moving-service-title");
         root.dataset.routeMotion = pages[target.pathname];
+        if (navMotion) root.dataset.navMotion = pages[target.pathname];
         let resolve!: () => void;
         const committed = new Promise<void>((done) => {
           resolve = done;
@@ -72,6 +77,7 @@ export default function MotionLink(props: ComponentProps<typeof Link>) {
               .querySelector(".moving-service-title")
               ?.classList.remove("moving-service-title");
             delete root.dataset.routeMotion;
+            delete root.dataset.navMotion;
             handoff = undefined;
           },
         };
@@ -84,6 +90,7 @@ export default function MotionLink(props: ComponentProps<typeof Link>) {
           );
           // Let a slow network navigation complete normally without freezing the old page.
           timer = window.setTimeout(() => {
+            if (navMotion) pendingMenuEntrance = target.pathname;
             transition.skipTransition();
             resolve();
           }, 650);
@@ -99,6 +106,16 @@ export default function MotionLink(props: ComponentProps<typeof Link>) {
 export function RouteMotion() {
   const pathname = usePathname();
   useLayoutEffect(() => {
+    if (pendingMenuEntrance === pathname) {
+      pendingMenuEntrance = undefined;
+      const main = document.getElementById("main");
+      if (main && !reducedMotion()) {
+        main.dataset.navEntry = pages[pathname];
+        return () => {
+          delete main.dataset.navEntry;
+        };
+      }
+    }
     const current = handoff;
     if (!current || current.pathname !== pathname) return;
     const section = current.service

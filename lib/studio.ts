@@ -1,4 +1,6 @@
 export const studioEmail = "sjake7082@gmail.com";
+export const studioArrivalUrl = "/portal#studio-arrival";
+export const studioArrivalCookie = "sj-studio-arrival";
 export const origin = "https://www.studiojproductions.net";
 export const statuses = [
   "Inquiry",

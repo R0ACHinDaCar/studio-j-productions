@@ -65,6 +65,7 @@ export function Header() {
                 <Link
                   key={url}
                   href={url}
+                  navMotion
                   aria-current={path === url ? "page" : undefined}
                 >
                   {label}
@@ -97,7 +98,12 @@ export function Header() {
                 aria-label="Mobile navigation"
               >
                 {[...nav, ["Client studio", "/portal"]].map(([l, u]) => (
-                  <Link key={u} href={u} onClick={close}>
+                  <Link
+                    key={u}
+                    href={u}
+                    navMotion={u !== "/portal"}
+                    onClick={close}
+                  >
                     {l}
                   </Link>
                 ))}

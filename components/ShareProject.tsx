@@ -6,10 +6,12 @@ import { Icon } from "./Icon";
 
 export function ShareProject({
   project,
+  initialContact,
   onCreated,
   onClose,
 }: {
   project?: Project;
+  initialContact?: string;
   onCreated: (clientId: string, projectId: string) => void;
   onClose: () => void;
 }) {
@@ -268,7 +270,12 @@ export function ShareProject({
               <div className="two-fields">
                 <label className="field">
                   Client name
-                  <input name="contact" required maxLength={120} />
+                  <input
+                    name="contact"
+                    defaultValue={initialContact}
+                    required
+                    maxLength={120}
+                  />
                 </label>
                 <label className="field">
                   Project title

@@ -1,3 +1,4 @@
+import "./desk.css";
 import { member } from "@/lib/session";
 import { Admin } from "@/components/Admin";
 export const metadata = { title: "Studio desk" };

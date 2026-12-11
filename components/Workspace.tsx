@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
@@ -8,9 +8,62 @@ import {
   type Note,
   type Project,
   nextStep,
+  studioArrivalCookie,
+  studioArrivalUrl,
   studioEmail,
   webLink,
 } from "@/lib/studio";
+
+function StudioArrival({ firstName }: { firstName?: string }) {
+  const [visible, setVisible] = useState(false);
+
+  useLayoutEffect(() => {
+    if (location.pathname + location.hash !== studioArrivalUrl) return;
+    // Clean the history entry even if motion is disabled or the marker expired.
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+    if (!document.cookie.split(/;\s*/).includes(studioArrivalCookie + "=1"))
+      return;
+    document.cookie =
+      studioArrivalCookie + "=; Path=/portal; Max-Age=0; SameSite=Lax";
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      setVisible(true);
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const dismiss = () => setVisible(false);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    motion.addEventListener("change", dismiss);
+    window.addEventListener("keydown", dismiss, true);
+    window.addEventListener("pointerdown", dismiss, true);
+    window.addEventListener("pagehide", dismiss);
+    return () => {
+      motion.removeEventListener("change", dismiss);
+      window.removeEventListener("keydown", dismiss, true);
+      window.removeEventListener("pointerdown", dismiss, true);
+      window.removeEventListener("pagehide", dismiss);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+  return (
+    <div
+      className="studio-arrival"
+      aria-hidden="true"
+      onAnimationEnd={(event) => {
+        if (event.animationName === "studio-matte-open") setVisible(false);
+      }}
+    >
+      <span className="arrival-title">
+        {firstName ? firstName + "’s" : "Your"} <em>studio.</em>
+      </span>
+    </div>
+  );
+}
 
 export function Workspace({
   client,
@@ -29,6 +82,7 @@ export function Workspace({
   const cover = webLink(project?.thumbnail_url ?? null);
   return (
     <main id="main" className="wrap workspace">
+      <StudioArrival firstName={firstName} />
       <header className="workspace-heading">
         <div>
           <h1>{firstName ? firstName + "’s studio." : "Your studio."}</h1>
