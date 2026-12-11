@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
 import { ProjectBalance } from "./ProjectBalance";
+import { ProjectPicker } from "./ProjectPicker";
 import { formatDate } from "@/lib/project-dates";
 import { InvoiceResource } from "./InvoiceResource";
 import {
@@ -129,26 +130,13 @@ export function Workspace({
       ) : (
         <>
           {projects.length > 1 && (
-            <label className="field switcher">
-              Choose a project
-              <select
-                value={project.id}
-                aria-controls="studio-current-project"
-                onChange={(event) => {
-                  const id = event.currentTarget.value;
-                  setRecent((prior) => [
-                    ...prior.filter((seen) => seen !== id),
-                    id,
-                  ]);
-                }}
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ProjectPicker
+              projects={projects}
+              selected={project.id}
+              onSelect={(id) =>
+                setRecent((prior) => [...prior.filter((seen) => seen !== id), id])
+              }
+            />
           )}
           <div id="studio-current-project">
             {projects
