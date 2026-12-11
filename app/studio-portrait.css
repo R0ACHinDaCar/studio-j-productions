@@ -1,0 +1,31 @@
+.studio-story .portrait-home {
+  position: relative;
+  width: 100%;
+}
+
+/* Position the original photograph by Jake's location in the full frame. */
+.portrait-focus {
+  position: absolute;
+  width: 215%;
+  aspect-ratio: 3 / 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-47.6%, -48%);
+}
+
+.portrait-focus img {
+  display: block;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .portrait-focus::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(clamp(1.4px, 0.22vw, 2.6px));
+    backdrop-filter: blur(clamp(1.4px, 0.22vw, 2.6px));
+    -webkit-mask-image: radial-gradient(ellipse 7.5% 19% at 47.5% 48.5%, transparent 72%, black 116%);
+    mask-image: radial-gradient(ellipse 7.5% 19% at 47.5% 48.5%, transparent 72%, black 116%);
+  }
+}

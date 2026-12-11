@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { filmstripFrames } from "@/lib/filmstrip";
+import { filmstripFrames, type FilmstripFrame } from "@/lib/filmstrip";
+import { films } from "@/lib/studio";
 import { Film } from "./Film";
 import { Icon } from "./Icon";
 
 const poster = "/media/reel-cover.webp";
 const source = "/media/studio-reel.mp4";
-const frames = [
+const frames: readonly FilmstripFrame[] = [
   {
     src: poster,
     project: "Jake Smith",
@@ -19,6 +20,47 @@ const frames = [
 const last = frames.length - 1;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
+function StripFrame({
+  item,
+  index,
+  active,
+  onOpenChange,
+}: {
+  item: FilmstripFrame;
+  index: number;
+  active: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const still = (
+    <img
+      src={item.src}
+      alt={item.alt}
+      width="960"
+      height="540"
+      loading={index < 3 ? "eager" : "lazy"}
+    />
+  );
+  if (!item.filmId) return still;
+  const film = films.find((film) => film.id === item.filmId);
+  return (
+    <Film
+      title={item.project}
+      source={"/media/" + item.filmId + ".mp4"}
+      poster={item.src}
+      full={film?.full}
+      initialAspect={film?.initialAspect}
+      mediaLabel={film ? "Project excerpt" : "Studio reel"}
+      className="strip-preview"
+      label={"Watch " + item.project}
+      onOpenChange={onOpenChange}
+      triggerTabIndex={active ? 0 : -1}
+      hoverPreview
+    >
+      {still}
+    </Film>
+  );
+}
+
 export function Reel() {
   const section = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
@@ -27,7 +69,7 @@ export function Reel() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [pausedByUser, setPausedByUser] = useState(false);
-  const [reduced, setReduced] = useState(true);
+  const [reduced, setReduced] = useState<boolean | null>(null);
   const [visible, setVisible] = useState(true);
   const [screening, setScreening] = useState(false);
   const [allowMotion, setAllowMotion] = useState(false);
@@ -82,7 +124,7 @@ export function Reel() {
       { threshold: 0.1 },
     );
     observer.observe(stage);
-    videoObserver.observe(movie.current!);
+    videoObserver.observe(sticky);
     resize.observe(sticky);
     motionChange();
     window.addEventListener("scroll", schedule, { passive: true });
@@ -106,17 +148,27 @@ export function Reel() {
         pausedByUser ||
         index !== 0 ||
         !visible ||
-        (reduced && !allowMotion)
+        ((reduced ?? matchMedia("(prefers-reduced-motion: reduce)").matches) &&
+          !allowMotion)
       ) {
         video.pause();
-      } else {
+      } else if (video.paused) {
         video.muted = true;
+        if (video.networkState === video.NETWORK_NO_SOURCE && !video.src)
+          video.src = source;
         video.play().catch(() => {});
       }
+      setPlaying(!video.paused);
     }
     syncPlayback();
+    video.addEventListener("canplay", syncPlayback);
+    window.addEventListener("pageshow", syncPlayback);
     document.addEventListener("visibilitychange", syncPlayback);
-    return () => document.removeEventListener("visibilitychange", syncPlayback);
+    return () => {
+      video.removeEventListener("canplay", syncPlayback);
+      window.removeEventListener("pageshow", syncPlayback);
+      document.removeEventListener("visibilitychange", syncPlayback);
+    };
   }, [screening, pausedByUser, index, visible, reduced, allowMotion]);
 
   function step(next: number) {
@@ -142,6 +194,7 @@ export function Reel() {
     if (video.paused) {
       setAllowMotion(true);
       video.muted = true;
+      if (reduced && !video.currentSrc) video.src = source;
       video.play().catch(() => {});
     } else video.pause();
   }
@@ -162,23 +215,29 @@ export function Reel() {
                 <div
                   className="exposure"
                   key={item.src}
-                  aria-hidden={i !== index}
+                  aria-hidden={i !== index && !screening}
                 >
                   <div className="exposure-window">
                     {i === 0 ? (
                       <>
                         <video
                           ref={movie}
+                          autoPlay
                           muted
                           playsInline
                           loop
-                          preload="metadata"
+                          preload="auto"
                           poster={poster}
-                          src={source}
                           aria-label="15-second Studio J showreel"
                           onPlay={() => setPlaying(true)}
                           onPause={() => setPlaying(false)}
-                        />
+                        >
+                          <source
+                            src={source}
+                            type="video/mp4"
+                            media="(prefers-reduced-motion: no-preference)"
+                          />
+                        </video>
                         {index === 0 && (
                           <button
                             type="button"
@@ -200,12 +259,11 @@ export function Reel() {
                         )}
                       </>
                     ) : (
-                      <img
-                        src={item.src}
-                        alt={item.alt}
-                        width="960"
-                        height="540"
-                        loading={i < 3 ? "eager" : "lazy"}
+                      <StripFrame
+                        item={item}
+                        index={i}
+                        active={i === index}
+                        onOpenChange={setScreening}
                       />
                     )}
                   </div>

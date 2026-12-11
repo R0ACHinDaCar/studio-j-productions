@@ -16,6 +16,7 @@ export type StudioFilm = {
   alt: string;
   workCover: string;
   workAlt: string;
+  initialAspect?: number;
   description: string;
   full?: string;
 };
@@ -44,6 +45,7 @@ export const films: readonly StudioFilm[] = [
   },
   {
     id: "battle-bots",
+    initialAspect: 480 / 854,
     title: "Battle Bots",
     category: "Brand film",
     alt: "The orange cutting disc and motor of a combat robot",
@@ -55,6 +57,7 @@ export const films: readonly StudioFilm[] = [
   },
   {
     id: "frc-georgia",
+    initialAspect: 480 / 854,
     title: "FRC Georgia State Recap",
     category: "Event film",
     alt: "A robot collecting yellow game pieces at the FRC Georgia competition",

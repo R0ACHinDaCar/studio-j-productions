@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   signIn,
   finishSetup,
@@ -19,11 +19,13 @@ export function SignOut() {
 
 export function PasswordField({ fresh = false }: { fresh?: boolean }) {
   const [show, setShow] = useState(false);
+  const passwordId = useId();
   return (
-    <label className="field">
-      Password
+    <div className="field">
+      <label htmlFor={passwordId}>Password</label>
       <span className="password-wrap">
         <input
+          id={passwordId}
           name="password"
           required
           type={show ? "text" : "password"}
@@ -34,27 +36,30 @@ export function PasswordField({ fresh = false }: { fresh?: boolean }) {
         />
         <button
           type="button"
-          aria-pressed={show}
+          aria-controls={passwordId}
+          aria-label={show ? "Hide password" : "Show password"}
           onClick={() => setShow(!show)}
         >
           {show ? "Hide" : "Show"}
         </button>
       </span>
       {fresh && <small id="pw-help">Use at least 8 characters.</small>}
-    </label>
+    </div>
   );
 }
 export function Login({ admin = false }: { admin?: boolean }) {
   const [state, action, pending] = useActionState(signIn.bind(null, admin), {});
   return (
-    <main id="main" className="auth-main">
-      <section className="auth-box">
+    <main id="main" className={admin ? "auth-main" : "client-entry wrap"}>
+      <section className={admin ? "auth-box" : "client-signin"}>
         <p className="label">{admin ? "Studio admin" : "Client studio"}</p>
-        <h1>{admin ? "Studio sign in" : "Welcome Back"}</h1>
+        <h1>
+          {admin ? "Studio sign in" : <>Welcome <em>back.</em></>}
+        </h1>
         <p>
           {admin
             ? "Manage clients, projects, and inquiries."
-            : "Sign in to your studio for project updates, files, and messages from Jake."}
+            : "Sign in to your personal studio for your latest cuts, files, and messages from Jake."}
         </p>
         <form action={action} className="form-stack">
           <label className="field">
@@ -73,7 +78,7 @@ export function Login({ admin = false }: { admin?: boolean }) {
               {state.error}
             </p>
           )}
-          <button className="auth-submit" disabled={pending}>
+          <button className={admin ? "auth-submit" : "button ink"} disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}
           </button>
         </form>
@@ -88,6 +93,11 @@ export function Login({ admin = false }: { admin?: boolean }) {
           </details>
         )}
       </section>
+      {!admin && (
+        <div className="client-print" aria-hidden="true">
+          <img src="/media/studio-first-light.webp" width="1040" height="960" alt="" />
+        </div>
+      )}
     </main>
   );
 }

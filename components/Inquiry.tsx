@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/RouteMotion";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { services, formats, upgrades, studioEmail } from "@/lib/studio";

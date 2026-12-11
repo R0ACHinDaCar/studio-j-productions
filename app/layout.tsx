@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Header, Footer } from "@/components/Chrome";
 import { origin } from "@/lib/studio";
 import "./globals.css";
+import "./motion.css";
+import { RouteMotion } from "@/components/RouteMotion";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   title: {
@@ -30,6 +32,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <RouteMotion />
         <Header />
         {children}
         <Footer />

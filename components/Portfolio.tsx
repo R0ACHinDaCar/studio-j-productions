@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/RouteMotion";
 import { films, type StudioFilm } from "@/lib/studio";
 import { photoProjects, type PhotoProject } from "@/lib/photographs";
 import { Film, PhotoGallery } from "./Film";
@@ -52,6 +52,8 @@ function FilmCard({
         poster={"/media/" + film.id + ".webp"}
         full={film.full}
         mediaLabel="Project excerpt"
+        hoverPreview={!expanded}
+        initialAspect={film.initialAspect}
         className="film-launch"
         label={"Watch " + film.title}
       >

@@ -1,0 +1,98 @@
+.client-entry {
+  max-width: 68rem;
+  min-height: calc(100svh - 4.65rem);
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(3rem, 8vw, 8rem);
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.client-signin h1 {
+  margin: 0.8rem 0 1rem;
+  font-size: clamp(3.1rem, 5.2vw, 4.8rem);
+  line-height: 1.03;
+}
+
+.client-signin > p:not(.label) {
+  max-width: 24rem;
+  color: var(--muted);
+  font-size: 1.04rem;
+}
+
+.client-signin form {
+  margin-top: clamp(1.65rem, 3vw, 2.5rem);
+}
+
+.client-signin .field input:not([type="checkbox"]) {
+  min-height: 3.15rem;
+  border-radius: 12px;
+  background: var(--paper);
+  transition: border-color 160ms ease;
+}
+
+.client-signin .field input:hover {
+  border-color: #a8aa9d;
+}
+
+.client-signin .password-wrap button {
+  border-radius: 10px;
+  min-width: 3.5rem;
+}
+
+.client-signin .button {
+  min-height: 3.15rem;
+  margin-top: 0.4rem;
+}
+
+.client-signin .button:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.client-signin .auth-help {
+  border-top: 1px solid var(--line);
+  margin-top: 1.55rem;
+  padding-top: 0.35rem;
+}
+
+.client-signin .auth-help summary {
+  padding-block: 0.75rem;
+}
+
+.client-signin .auth-help p {
+  margin-top: 0;
+}
+
+.client-print {
+  padding: clamp(0.55rem, 1vw, 0.8rem);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  transform: rotate(1.5deg);
+  box-shadow: 0 2px 5px #27251c0b, 0 18px 35px -22px #38312666;
+}
+
+.client-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1040 / 960;
+  object-fit: cover;
+  border-radius: 1px;
+}
+
+@media (max-width: 760px) {
+  .client-entry {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 28rem;
+    align-content: start;
+    gap: 2.5rem;
+    padding-block: 2.5rem 3rem;
+  }
+
+  .client-print img {
+    aspect-ratio: 2.35;
+    object-position: 50% 49%;
+  }
+}

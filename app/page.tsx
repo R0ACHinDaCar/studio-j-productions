@@ -1,7 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/RouteMotion";
 import { Portfolio, ContactBand } from "@/components/Portfolio";
 import { Reel } from "@/components/Reel";
 import "./cinema.css";
+import "./studio-portrait.css";
 import { LegacyLanding } from "@/components/LegacyLanding";
 import { services } from "@/lib/studio";
 
@@ -44,7 +45,7 @@ export default function Home() {
             {services.map((s) => (
               <Link key={s.id} href={"/services#" + s.id}>
                 <div>
-                  <h3>{s.name}</h3>
+                  <h3 id={"service-link-" + s.id}>{s.name}</h3>
                   <p>{s.description}</p>
                 </div>
                 <span className="line-plus" aria-hidden="true">
@@ -57,13 +58,16 @@ export default function Home() {
       </section>
       <section className="wrap studio-story section-space">
         <div className="portrait-home">
-          <img
-            src="/media/studio-trackside.webp"
-            width="1500"
-            height="1000"
-            alt="A photographer crouches beside the competition floor with a camera at a robotics event"
-            loading="lazy"
-          />
+          <span className="portrait-focus">
+            <img
+              src="/media/studio-trackside.webp"
+              width="2304"
+              height="1536"
+              alt="Jake Smith with his camera beside the robotics competition floor"
+              loading="lazy"
+              decoding="async"
+            />
+          </span>
         </div>
         <div>
           <p className="label">The studio</p>
