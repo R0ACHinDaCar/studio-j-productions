@@ -13,6 +13,8 @@ import {
   type Lead,
   type Note,
   type Project,
+  formatAmountDue,
+  projectInvoiceHref,
   webLink,
 } from "@/lib/studio";
 import { SignOut } from "./Auth";
@@ -152,6 +154,7 @@ export function Admin({
   const [tool, setTool] = useState<Tool | null>(null);
   const [notice, setNotice] = useState("");
   const project = projects.find((p) => p.id === projectId) ?? projects[0];
+  const invoiceHref = project && projectInvoiceHref(project);
   const client = clients.find((c) => c.id === clientId) ?? clients[0];
   const clientById = new Map(clients.map((c) => [c.id, c]));
   const owner = project && clientById.get(project.client_id);
@@ -382,8 +385,17 @@ export function Admin({
                       </p>
                     )}
                     {(webLink(project.nas_link) ||
-                      webLink(project.invoice_link)) && (
+                      invoiceHref ||
+                      project.amount_due_cents != null) && (
                       <div className="desk-resources">
+                        {project.amount_due_cents != null && (
+                          <p className="desk-balance">
+                            <span>Amount due</span>
+                            <strong>
+                              {formatAmountDue(project.amount_due_cents)}
+                            </strong>
+                          </p>
+                        )}
                         {webLink(project.nas_link) && (
                           <a
                             href={webLink(project.nas_link)!}
@@ -394,9 +406,9 @@ export function Admin({
                             Project files<span aria-hidden="true">↗</span>
                           </a>
                         )}
-                        {webLink(project.invoice_link) && (
+                        {invoiceHref && (
                           <a
-                            href={webLink(project.invoice_link)!}
+                            href={invoiceHref}
                             target="_blank"
                             rel="noreferrer"
                           >

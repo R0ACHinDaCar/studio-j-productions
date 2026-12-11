@@ -1,6 +1,7 @@
 import { sharedProject } from "@/lib/guest";
 import { PasswordGate } from "@/components/PasswordGate";
 import { Icon } from "@/components/Icon";
+import { ProjectBalance } from "@/components/ProjectBalance";
 import { webLink } from "@/lib/studio";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -30,7 +31,9 @@ export default async function GuestProject({
   if (!project)
     return <PasswordGate token={token} notice={(await searchParams).notice} />;
   const files = webLink(project.files),
-    invoice = webLink(project.invoice);
+    invoice = project.hasInvoiceFile
+      ? "/p/" + token + "/invoice"
+      : webLink(project.invoice);
   return (
     <main id="main" className="wrap workspace guest-project">
       <header className="workspace-heading">
@@ -63,6 +66,10 @@ export default async function GuestProject({
           <p className="muted">
             Jake will add your files here when they’re ready.
           </p>
+        )}
+        {(invoice || project.amountDueCents != null) && <h2>Invoice</h2>}
+        {project.amountDueCents != null && (
+          <ProjectBalance cents={project.amountDueCents} />
         )}
         {invoice && (
           <a

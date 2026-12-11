@@ -1,5 +1,6 @@
 import "./desk.css";
 import { member } from "@/lib/session";
+import { projectFields } from "@/lib/studio";
 import { Admin } from "@/components/Admin";
 export const metadata = { title: "Studio desk" };
 export const dynamic = "force-dynamic";
@@ -12,9 +13,7 @@ export default async function AdminPage() {
       .order("created_at", { ascending: false }),
     db
       .from("projects")
-      .select(
-        "id,client_id,title,status,description,nas_link,invoice_link,thumbnail_url",
-      )
+      .select(projectFields)
       .order("created_at", { ascending: false }),
     db
       .from("messages")

@@ -25,7 +25,7 @@ Deno.serve(async (request) => {
     const input = JSON.parse(raw);
     if (!input || typeof input !== "object")
       return reply(400, { error: "Invalid request." });
-    if (["unlock", "read", "lock"].includes(input.action)) {
+    if (["unlock", "read", "invoice", "lock"].includes(input.action)) {
       if (
         typeof input.token !== "string" ||
         !/^[a-f0-9]{48}$/.test(input.token)
@@ -56,9 +56,25 @@ Deno.serve(async (request) => {
         !/^[a-f0-9]{64}$/.test(input.session)
       )
         return reply(403, { error: "Access denied." });
+      const session = { p_token: input.token, p_session: input.session };
+      if (input.action === "invoice") {
+        const { data: path, error } = await db.rpc(
+          "studio_invoice_for_share",
+          session,
+        );
+        if (error)
+          return reply(503, { error: "Invoice temporarily unavailable." });
+        if (!path) return reply(403, { error: "Access denied." });
+        const { data, error: signingError } = await db.storage
+          .from("project-invoices")
+          .createSignedUrl(path, 60);
+        if (signingError || !data?.signedUrl)
+          return reply(503, { error: "Invoice temporarily unavailable." });
+        return reply(200, { url: data.signedUrl });
+      }
       const { data, error } = await db.rpc(
         input.action === "read" ? "studio_read_share" : "studio_lock_share",
-        { p_token: input.token, p_session: input.session },
+        session,
       );
       if (error)
         return reply(503, { error: "The project is temporarily unavailable." });

@@ -3,11 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { SignOut } from "./Auth";
 import { Thread } from "./Thread";
+import { ProjectBalance } from "./ProjectBalance";
 import {
   type Client,
   type Note,
   type Project,
   nextStep,
+  projectInvoiceHref,
   studioEmail,
   webLink,
 } from "@/lib/studio";
@@ -93,7 +95,7 @@ export function Workspace({
   const [selected, setSelected] = useState(projects[0]?.id ?? "");
   const project = projects.find((p) => p.id === selected) ?? projects[0];
   const files = webLink(project?.nas_link ?? null),
-    invoice = webLink(project?.invoice_link ?? null);
+    invoice = project ? projectInvoiceHref(project) : null;
   const firstName = client?.name.trim().split(/\s+/)[0];
   const cover = webLink(project?.thumbnail_url ?? null);
   return (
@@ -160,6 +162,7 @@ export function Workspace({
           <div className="client-columns">
             <section className="workspace-card resources">
               <h3>Files & invoice</h3>
+              <ProjectBalance cents={project.amount_due_cents} />
               {files && (
                 <a
                   className="resource-link"

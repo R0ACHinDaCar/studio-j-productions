@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 export default {
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async rewrites() {
     return [
       ["/logo-white.png", "/media/studio-j-mark-light.png"],

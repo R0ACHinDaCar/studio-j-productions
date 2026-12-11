@@ -172,7 +172,11 @@ export function ShareProject({
         <div className="form-stack">
           <p>
             Anyone with this link and its password can open this project’s
-            details and files{includeInvoice ? ", including its invoice" : ""}.
+            details and files
+            {includeInvoice
+              ? ", including the invoice and amount due when available"
+              : ""}
+            .
           </p>
           <label className="field">
             Project link
@@ -316,16 +320,14 @@ export function ShareProject({
               Generate a password
             </button>
           </div>
-          {project && (
-            <label className="share-option">
-              <input
-                type="checkbox"
-                checked={includeInvoice}
-                onChange={(e) => setIncludeInvoice(e.target.checked)}
-              />
-              Include the project invoice when available
-            </label>
-          )}
+          <label className="share-option">
+            <input
+              type="checkbox"
+              checked={includeInvoice}
+              onChange={(e) => setIncludeInvoice(e.target.checked)}
+            />
+            Share invoice and amount due
+          </label>
           <div className="button-row">
             <button className="button ink" disabled={busy}>
               {busy

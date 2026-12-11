@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { saveProject } from "@/app/admin/actions";
 import { statuses, type Project } from "@/lib/studio";
+import { amountForInput, maxInvoiceBytes } from "@/lib/invoice-input";
 export function ProjectEditor({
   clientId,
   project,
@@ -15,6 +16,7 @@ export function ProjectEditor({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [hasReplacement, setHasReplacement] = useState(false);
   const newId = useRef("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,6 +26,15 @@ export function ProjectEditor({
     const id = project?.id || newId.current;
     data.set("id", id);
     data.set("clientId", clientId);
+    const invoicePdf = data.get("invoicePdf");
+    if (!invoicePdf || typeof invoicePdf === "string" || !invoicePdf.name)
+      data.delete("invoicePdf");
+    if (project) {
+      data.set("previousInvoicePath", project.invoice_path ?? "");
+      data.set("previousAmountDue", amountForInput(project.amount_due_cents));
+      if (data.get("invoice") === (project.invoice_link ?? ""))
+        data.delete("invoice");
+    }
     setBusy(true);
     setError("");
     try {
@@ -67,23 +78,14 @@ export function ProjectEditor({
           defaultValue={project?.description ?? ""}
         />
       </label>
-      <label className="field">
-        Project files link
-        <input
-          name="files"
-          type="url"
-          maxLength={2000}
-          defaultValue={project?.nas_link ?? ""}
-        />
-      </label>
       <div className="two-fields">
         <label className="field">
-          Invoice link
+          Project files link
           <input
-            name="invoice"
+            name="files"
             type="url"
             maxLength={2000}
-            defaultValue={project?.invoice_link ?? ""}
+            defaultValue={project?.nas_link ?? ""}
           />
         </label>
         <label className="field">
@@ -96,6 +98,61 @@ export function ProjectEditor({
           />
         </label>
       </div>
+      <div className="form-stack" role="group" aria-label="Billing">
+        <h4>Billing</h4>
+        <label className="field">
+          Amount due (USD)
+          <input
+            name="amountDue"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="999999999.99"
+            step="0.01"
+            placeholder="0.00"
+            defaultValue={amountForInput(project?.amount_due_cents)}
+          />
+        </label>
+        <label className="field">
+          {project?.invoice_path ? "Replace invoice PDF" : "Upload invoice PDF"}
+          <input
+            name="invoicePdf"
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              const message =
+                file && file.size > maxInvoiceBytes
+                  ? "Choose a PDF that is 3 MB or smaller."
+                  : "";
+              input.setCustomValidity(message);
+              setHasReplacement(Boolean(file));
+              setError(message);
+            }}
+          />
+          <small>PDF up to 3 MB.</small>
+        </label>
+        {project?.invoice_path && !hasReplacement && (
+          <label className="share-option">
+            <input type="checkbox" name="removeInvoicePdf" />
+            Remove the current PDF
+          </label>
+        )}
+        <details open={project?.invoice_link ? true : undefined}>
+          <summary>Use an invoice link</summary>
+          <label className="field">
+            Invoice link
+            <input
+              name="invoice"
+              type="url"
+              maxLength={2000}
+              defaultValue={project?.invoice_link ?? ""}
+            />
+            <small>Clients see this link when there’s no uploaded PDF.</small>
+          </label>
+        </details>
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -105,7 +162,12 @@ export function ProjectEditor({
         <button className="button ink" disabled={busy}>
           {busy ? "Saving…" : "Save project"}
         </button>
-        <button className="quiet-button" onClick={onCancel} type="button">
+        <button
+          className="quiet-button"
+          onClick={onCancel}
+          type="button"
+          disabled={busy}
+        >
           Cancel
         </button>
       </div>

@@ -350,6 +350,25 @@
 .resource-link:hover {
   background: var(--sand);
 }
+.project-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 1rem 0;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+.project-balance dt {
+  color: var(--muted);
+}
+.project-balance dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
 .thread ol {
   list-style: none;
   padding: 0;

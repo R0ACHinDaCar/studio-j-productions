@@ -128,6 +128,8 @@ export const upgrades = [
 ];
 
 export type Client = { id: string; name: string; email: string };
+export const projectFields =
+  "id,client_id,title,status,description,nas_link,invoice_link,invoice_path,amount_due_cents,thumbnail_url";
 export type Project = {
   id: string;
   client_id: string;
@@ -136,6 +138,8 @@ export type Project = {
   description: string | null;
   nas_link: string | null;
   invoice_link: string | null;
+  invoice_path: string | null;
+  amount_due_cents: number | null;
   thumbnail_url: string | null;
 };
 export type Note = {
@@ -158,6 +162,21 @@ export type Lead = {
   created_at: string;
 };
 export type Result = { error?: string; ok?: boolean };
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+export function formatAmountDue(cents: number) {
+  return usd.format(cents / 100);
+}
+
+export function projectInvoiceHref(project: Project) {
+  return project.invoice_path
+    ? "/portal/projects/" + encodeURIComponent(project.id) + "/invoice"
+    : webLink(project.invoice_link);
+}
 
 export function webLink(value: string | null) {
   if (!value) return null;

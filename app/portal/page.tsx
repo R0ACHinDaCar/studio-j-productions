@@ -1,6 +1,6 @@
 import { member } from "@/lib/session";
 import { Workspace } from "@/components/Workspace";
-import type { Note, Project } from "@/lib/studio";
+import { projectFields, type Note, type Project } from "@/lib/studio";
 import "./arrival.css";
 export const metadata = { title: "Your studio" };
 export const dynamic = "force-dynamic";
@@ -29,9 +29,7 @@ export default async function Portal({
   if (client) {
     const result = await db
       .from("projects")
-      .select(
-        "id,client_id,title,status,description,nas_link,invoice_link,thumbnail_url",
-      )
+      .select(projectFields)
       .eq("client_id", client.id)
       .order("created_at", { ascending: false });
     if (result.error) throw new Error("Projects unavailable");

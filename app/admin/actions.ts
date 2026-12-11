@@ -2,6 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { member } from "@/lib/session";
 import { statuses, webLink, type Result } from "@/lib/studio";
+import { parseAmountDue, maxInvoiceBytes } from "@/lib/invoice-input";
+
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 export async function issueLink(
   name: string,
@@ -50,30 +53,131 @@ export async function saveProject(
     status = field("status");
   if (!title || !clientId || !(statuses as readonly string[]).includes(status))
     return { error: "Enter a title, client, and project status." };
+  if (!uuid.test(id) || !uuid.test(clientId))
+    return { error: "Reopen the project editor and try again." };
   const files = field("files", 2000),
     invoice = field("invoice", 2000),
     thumbnail = field("thumbnail", 2000);
   if ([files, invoice, thumbnail].some((value) => value && !webLink(value)))
     return { error: "Enter a complete http or https link." };
+  const amount = parseAmountDue(form.get("amountDue"));
+  const previousAmount = parseAmountDue(form.get("previousAmountDue"));
+  if (form.has("amountDue") && amount === undefined)
+    return {
+      error:
+        "Enter a USD amount from 0 to 999,999,999.99 with up to two decimal places.",
+    };
+  const changeAmount = amount !== undefined && amount !== previousAmount;
+
+  const upload = form.get("invoicePdf");
+  if (typeof upload === "string" && upload)
+    return { error: "Choose an invoice PDF to upload." };
+  const pdf =
+    upload instanceof Blob && (upload.name || upload.size) ? upload : null;
+  const removePdf = form.has("removeInvoicePdf");
+  if (pdf && removePdf)
+    return {
+      error: "Choose either a replacement PDF or removal of the current PDF.",
+    };
+  const changePdf = Boolean(pdf || removePdf);
+  const previousPath = field("previousInvoicePath") || null;
+  if (editing && changePdf && !form.has("previousInvoicePath"))
+    return { error: "Reopen the project editor to update its invoice." };
+
+  const invoices = db.storage.from("project-invoices");
+  let pdfBytes: Buffer | undefined;
+  let uploadedPath: string | undefined;
+  if (pdf) {
+    if (pdf.size > maxInvoiceBytes)
+      return { error: "Choose a PDF that is 3 MB or smaller." };
+    pdfBytes = Buffer.from(await pdf.arrayBuffer());
+    if (
+      !/^%PDF-\d\.\d/.test(pdfBytes.toString("latin1", 0, 8)) ||
+      !pdfBytes.subarray(-4096).includes("%%EOF")
+    )
+      return {
+        error:
+          "This file couldn’t be read as a PDF. Choose the original invoice PDF.",
+      };
+    uploadedPath = id + "/" + crypto.randomUUID() + ".pdf";
+    const { error } = await invoices.upload(uploadedPath, pdfBytes, {
+      contentType: "application/pdf",
+      cacheControl: "0",
+      upsert: false,
+    });
+    if (error)
+      return { error: "The PDF couldn’t be uploaded. Please try again." };
+  }
+
   const values = {
     title,
     status,
     description: field("description", 4000) || null,
     nas_link: files || null,
-    invoice_link: invoice || null,
+    ...(form.has("invoice") && { invoice_link: invoice || null }),
     thumbnail_url: thumbnail || null,
+    ...(changeAmount && { amount_due_cents: amount }),
   };
-  const result = editing
-    ? await db
-        .from("projects")
-        .update(values)
-        .eq("id", id)
-        .eq("client_id", clientId)
-        .select("id")
-        .single()
-    : await db.from("projects").insert({ ...values, id, client_id: clientId });
-  if (result.error && !(!editing && result.error.code === "23505"))
-    return { error: "Your changes couldn’t be saved. Please try again." };
+  const payload = {
+    ...values,
+    ...(changePdf && { invoice_path: uploadedPath ?? null }),
+  };
+  const projects = db.from("projects");
+  let write = editing
+    ? projects.update(payload).eq("id", id).eq("client_id", clientId)
+    : projects.insert({ ...payload, id, client_id: clientId });
+  // A stale editor must never detach a newer invoice or overwrite a revised balance.
+  if (editing && changePdf)
+    write = previousPath
+      ? write.eq("invoice_path", previousPath)
+      : write.is("invoice_path", null);
+  if (editing && changeAmount && previousAmount !== undefined)
+    write =
+      previousAmount === null
+        ? write.is("amount_due_cents", null)
+        : write.eq("amount_due_cents", previousAmount);
+  const result = await write.select("id").maybeSingle();
+  let committed = !!result.data;
+  if (!committed) {
+    // A retry can see a duplicate ID, or a connection can drop after the write commits.
+    const { data: saved } = await projects
+      .select(
+        "title,status,description,nas_link,invoice_link,thumbnail_url,amount_due_cents,invoice_path",
+      )
+      .eq("id", id)
+      .eq("client_id", clientId)
+      .maybeSingle();
+    const keys = Object.keys(values) as (keyof typeof values)[];
+    let matches = !!saved && keys.every((key) => saved[key] === values[key]);
+    if (
+      matches &&
+      changePdf &&
+      saved?.invoice_path !== (uploadedPath ?? null)
+    ) {
+      matches = false;
+      if (pdfBytes && saved?.invoice_path) {
+        const existing = await invoices.download(saved.invoice_path);
+        matches =
+          !!existing.data &&
+          pdfBytes.equals(Buffer.from(await existing.data.arrayBuffer()));
+      }
+    }
+    // Only discard our unique staged object after a definite rejection. A timeout
+    // could still commit on the server after a follow-up read.
+    const rejected =
+      !result.error || /^(23\w{3}|42501)$/.test(result.error.code);
+    if (uploadedPath && rejected && saved?.invoice_path !== uploadedPath)
+      await invoices.remove([uploadedPath]);
+    if (!matches)
+      return {
+        error: rejected
+          ? "Your changes couldn’t be saved. Reopen the project to see its latest details and try again."
+          : "We couldn’t confirm the save. Please try again.",
+      };
+    committed = !!uploadedPath && saved?.invoice_path === uploadedPath;
+  }
+  if (committed && editing && changePdf && previousPath)
+    await invoices.remove([previousPath]);
   revalidatePath("/admin");
   revalidatePath("/portal");
   return { ok: true };
