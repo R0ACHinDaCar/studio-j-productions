@@ -1,5 +1,10 @@
 import { Portfolio, ContactBand } from "@/components/Portfolio";
-export const metadata = { title: "Selected work" };
+export const metadata = {
+  title: "Film & photography portfolio",
+  description:
+    "Watch Eli and Maddie’s wedding film, FCHS cross country, and Georgia robotics highlights. Explore the photo galleries alongside Jake’s films.",
+  alternates: { canonical: "/work" },
+};
 export default function Work() {
   return (
     <main id="main">

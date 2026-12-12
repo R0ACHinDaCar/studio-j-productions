@@ -1,7 +1,12 @@
 import Link from "@/components/RouteMotion";
 import { ContactBand } from "@/components/Portfolio";
 import { services } from "@/lib/studio";
-export const metadata = { title: "Production services" };
+export const metadata = {
+  title: "Film & photography services",
+  description:
+    "Explore wedding and event videography, promotional reels, photography, and sports coverage. Choose the kind of shoot you want to plan with Jake.",
+  alternates: { canonical: "/services" },
+};
 export default function Services() {
   return (
     <main id="main">

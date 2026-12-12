@@ -8,11 +8,11 @@ import { RouteMotion } from "@/components/RouteMotion";
 export const metadata: Metadata = {
   metadataBase: new URL(origin),
   title: {
-    default: "Studio J Productions | Film & photography in Atlanta",
+    default: "Studio J Productions | Georgia film & photography",
     template: "%s | Studio J Productions",
   },
   description:
-    "Independent films and photography by Jake Smith in Atlanta, Georgia. Brand films, live events, sports coverage, and portraits.",
+    "Jake Smith films and photographs weddings, brands, and live events across Atlanta, Cumming, Forsyth County, and Macon, Georgia.",
   openGraph: {
     type: "website",
     siteName: "Studio J Productions",

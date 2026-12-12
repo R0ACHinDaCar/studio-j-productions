@@ -5,9 +5,10 @@ import { inquirySubjects } from "@/lib/project-types";
 import "./brief.css";
 
 export const metadata = {
-  title: "Start a project",
+  title: "Start a film or photography project",
   description:
-    "Shape a creative brief for your next shoot with Studio J Productions.",
+    "Plan a shoot with Jake Smith. Choose the coverage and deliverables you want, see a project estimate, and send Jake your brief.",
+  alternates: { canonical: "/book" },
 };
 
 export default async function Book({

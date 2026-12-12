@@ -1,6 +1,9 @@
 import { ContactBand } from "@/components/Portfolio";
 export const metadata = {
   title: "About Jake Smith",
+  description:
+    "Meet Jake Smith, the filmmaker and photographer behind Studio J Productions. Learn how he got started and what he carries on a shoot.",
+  alternates: { canonical: "/about" },
   openGraph: {
     title: "About Jake Smith · Studio J Productions",
     images: [
@@ -47,7 +50,8 @@ export default function About() {
               as a freshman.
             </p>
             <p>
-              Today I run Studio J Productions in Atlanta. I shoot brand films,
+              I run Studio J Productions in Atlanta and also take on shoots in
+              Cumming, across Forsyth County, and in Macon. I shoot brand films,
               live events, sports, and stills. I’m the person you plan the shoot
               with and the one who puts the final edit in your hands.
             </p>
