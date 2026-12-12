@@ -33,7 +33,19 @@ export function generateMetadata(): Metadata {
           "Request a $125 vertical Instagram reel for your local business. See the current filming areas, dates and package details.",
       }
     : inactiveOffer(today);
-  const image = open ? "/media/the-well-burger.webp" : "/media/reel-cover.webp";
+  const image = open
+    ? {
+        url: "/media/winter-reel-share.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Studio J winter offer. One Instagram reel for $125, including up to 45 minutes at your business.",
+      }
+    : {
+        url: "/media/reel-cover.webp",
+        width: 1920,
+        height: 1080,
+        alt: "A frame from the Studio J reel",
+      };
   const listingTitle = title.replace(/\.$/, "");
   const shareTitle = listingTitle + " · Studio J Productions";
   return {
@@ -41,7 +53,14 @@ export function generateMetadata(): Metadata {
     description,
     alternates: { canonical: "/holiday-reel" },
     robots: { index: open, follow: true },
-    openGraph: { title: shareTitle, description, images: [image] },
+    openGraph: {
+      type: "website",
+      siteName: "Studio J Productions",
+      url: "/holiday-reel",
+      title: shareTitle,
+      description,
+      images: [image],
+    },
     twitter: {
       card: "summary_large_image",
       title: shareTitle,
