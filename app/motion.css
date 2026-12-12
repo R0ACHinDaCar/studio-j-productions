@@ -110,13 +110,11 @@
   html[data-route-motion]::view-transition {
     pointer-events: none;
   }
-  .service-lines a .line-plus {
-    transition:
-      transform 240ms ease-out,
-      background-color 200ms;
+  .service-lines a > svg {
+    transition: transform 200ms ease-out;
   }
-  .service-lines a:is(:hover, :focus-visible) .line-plus {
-    transform: rotate(90deg);
+  .service-lines a:is(:hover, :focus-visible) > svg {
+    transform: translateX(3px);
   }
 
   .client-signin {

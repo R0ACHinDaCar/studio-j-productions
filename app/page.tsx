@@ -93,14 +93,17 @@ export default function Home() {
           </div>
           <div className="service-lines">
             {services.map((s) => (
-              <Link key={s.id} href={"/services#" + s.id}>
+              <Link
+                key={s.id}
+                href={"/services#" + s.id}
+                aria-labelledby={"service-link-" + s.id}
+                aria-describedby={"service-summary-" + s.id}
+              >
                 <div>
                   <h3 id={"service-link-" + s.id}>{s.name}</h3>
-                  <p>{s.description}</p>
+                  <p id={"service-summary-" + s.id}>{s.description}</p>
                 </div>
-                <span className="line-plus" aria-hidden="true">
-                  +
-                </span>
+                <Icon name="arrow-right" size={22} />
               </Link>
             ))}
           </div>

@@ -1,4 +1,5 @@
 type Name =
+  | "arrow-right"
   | "photo"
   | "play"
   | "close"
@@ -12,6 +13,7 @@ type Name =
   | "copy"
   | "chat";
 const paths: Record<Name, React.ReactNode> = {
+  "arrow-right": <path d="M4 12h15m-6-6 6 6-6 6" />,
   photo: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
