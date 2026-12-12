@@ -13,7 +13,7 @@ import { holidayReel, holidayReelOpen } from "@/lib/holiday-reel";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Georgia videography & photography",
+  title: { absolute: "Studio J Productions | Georgia videography & photography" },
   description:
     "Watch the studio reel and Eli and Maddie’s vintage wedding film. Jake Smith films and photographs projects in Atlanta, Cumming, Forsyth County, and Macon.",
   alternates: { canonical: "/" },
