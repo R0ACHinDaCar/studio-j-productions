@@ -20,13 +20,12 @@
 .holiday-story figure {
   margin: 1.75rem 0 0;
 }
-.holiday-story img {
-  display: block;
-  width: 100%;
-  height: clamp(10rem, 19vw, 17rem);
-  object-fit: cover;
-  object-position: 50% 52%;
-  border-radius: 12px;
+@media (width > 720px) {
+  .holiday-food-photo {
+    height: clamp(10rem, 19vw, 17rem);
+    background: url("/media/the-well-burger.webp") 50% 52% / cover no-repeat;
+    border-radius: 12px;
+  }
 }
 .holiday-story figcaption,
 .holiday-window,

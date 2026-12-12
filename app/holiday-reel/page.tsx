@@ -136,11 +136,10 @@ export default async function HolidayPage({
           location and date with you.
         </p>
         <figure>
-          <img
-            src="/media/the-well-burger.webp"
-            alt="A burger and golden wedges photographed for The Well"
-            width={1067}
-            height={1600}
+          <div
+            className="holiday-food-photo"
+            role="img"
+            aria-label="A burger and golden wedges photographed for The Well"
           />
           <figcaption>The Well · Food photography by Studio J</figcaption>
         </figure>
