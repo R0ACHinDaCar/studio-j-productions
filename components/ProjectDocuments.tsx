@@ -17,6 +17,26 @@ import {
 } from "@/lib/documents";
 import "./project-documents.css";
 
+async function uploadPdf(file: File, url: string) {
+  const payload = new FormData();
+  payload.append("cacheControl", "0");
+  payload.append("", new File([file], file.name, { type: "application/pdf" }));
+  const sent = await fetch(url, {
+    method: "PUT",
+    headers: {
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      "x-upsert": "false",
+    },
+    body: payload,
+  });
+  // A duplicate may be the same upload after an interrupted publish response.
+  if (!sent.ok && sent.status !== 409) {
+    const detail = await sent.json().catch(() => null);
+    if (detail?.error !== "Duplicate" && detail?.statusCode !== "409")
+      throw Error("Couldn’t upload the PDF. Try again.");
+  }
+}
+
 export function ProjectDocuments({
   projectId,
   clientId,
@@ -80,26 +100,7 @@ export function ProjectDocuments({
           throw Error("Choose a PDF up to 10 MB.");
         const upload = await beginDocumentUpload(projectId, clientId, id);
         if (!upload.ok) throw Error(upload.message);
-        const payload = new FormData();
-        payload.append("cacheControl", "0");
-        payload.append(
-          "",
-          new File([file], file.name, { type: "application/pdf" }),
-        );
-        const sent = await fetch(upload.value, {
-          method: "PUT",
-          headers: {
-            apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-            "x-upsert": "false",
-          },
-          body: payload,
-        });
-        // A duplicate may be the same upload after an interrupted publish response.
-        if (!sent.ok && sent.status !== 409) {
-          const detail = await sent.json().catch(() => null);
-          if (detail?.error !== "Duplicate" && detail?.statusCode !== "409")
-            throw Error("Couldn’t upload the PDF. Try again.");
-        }
+        if (upload.value) await uploadPdf(file, upload.value);
       }
       const link =
         mode === "link"

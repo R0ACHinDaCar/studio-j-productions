@@ -44,7 +44,7 @@ export async function beginDocumentUpload(
   project: string,
   client: string,
   id: string,
-): Promise<DocumentResult<string>> {
+): Promise<DocumentResult<string | null>> {
   const { db } = await member(true);
   if (![project, client, id].every(validDocumentId)) return fail(unavailable);
   const { data } = await db
@@ -54,25 +54,25 @@ export async function beginDocumentUpload(
     .eq("client_id", client)
     .maybeSingle();
   if (!data) return fail(unavailable);
-  const { data: upload, error } = await db.storage
-    .from(documentBucket)
-    .createSignedUploadUrl(documentPath(project, id), { upsert: false });
-  return error || !upload
-    ? fail("Couldn’t start the PDF upload.")
-    : { ok: true, value: upload.signedUrl };
+  const bucket = db.storage.from(documentBucket);
+  const path = documentPath(project, id);
+  const { data: upload, error } = await bucket.createSignedUploadUrl(path, {
+    upsert: false,
+  });
+  if (upload && !error) return { ok: true, value: upload.signedUrl };
+  // A previous attempt may have stored these bytes before its response was lost.
+  const existing = await bucket.exists(path);
+  return existing.data
+    ? { ok: true, value: null }
+    : fail("Couldn’t start the PDF upload.");
 }
 
 async function digestPdf(db: Database, project: string, id: string) {
   const file = await db.storage
     .from(documentBucket)
     .download(documentPath(project, id));
-  if (
-    file.error ||
-    !file.data ||
-    file.data.size === 0 ||
-    file.data.size > documentByteLimit
-  )
-    return null;
+  if (file.error || !file.data) return undefined;
+  if (file.data.size === 0 || file.data.size > documentByteLimit) return null;
   const bytes = Buffer.from(await file.data.arrayBuffer());
   if (
     bytes.subarray(0, 5).toString("ascii") !== "%PDF-" ||
@@ -101,7 +101,11 @@ export async function publishDocument(input: {
   if (input.url !== undefined && !url)
     return fail("Enter the provider’s complete HTTPS signing link.");
   const hash = url ? null : await digestPdf(db, input.project, input.id);
-  if (!url && !hash) {
+  if (hash === undefined)
+    return fail(
+      "Couldn’t read the uploaded PDF. Retry to finish adding this document.",
+    );
+  if (!url && hash === null) {
     await db.storage
       .from(documentBucket)
       .remove([documentPath(input.project, input.id)]);
