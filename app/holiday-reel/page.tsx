@@ -78,7 +78,12 @@ export default async function HolidayPage({
           <figcaption>The Well · Food photography by Studio J</figcaption>
         </figure>
       </section>
-      <section className="holiday-request" aria-label="Build a winter reel">
+      <section
+        className="holiday-request"
+        id={open ? "build-reel" : undefined}
+        tabIndex={open ? -1 : undefined}
+        aria-label="Build a winter reel"
+      >
         {open ? (
           <HolidayReelForm today={today} source={source} />
         ) : (

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { SelectionRail } from "./SelectionRail";
+import { holidayReelOpen } from "@/lib/holiday-reel";
 
 const nav = [
   ["Work", "/work"],
@@ -43,6 +44,7 @@ export function Header() {
     return () => document.removeEventListener("keydown", escape);
   }, [open]);
   const privatePage = isPrivate(path);
+  const winterReel = path === "/holiday-reel" && holidayReelOpen();
   const close = () => setOpen(false);
   return (
     <header className="site-header">
@@ -86,9 +88,15 @@ export function Header() {
               <Link className="portal-link" href="/portal">
                 <Icon name="user" size={16} /> Client studio
               </Link>
-              <Link className="button ink small" href="/book" onClick={close}>
-                Start a project
-              </Link>
+              {winterReel ? (
+                <a className="button ink small" href="#build-reel" onClick={close}>
+                  Build my reel
+                </a>
+              ) : (
+                <Link className="button ink small" href="/book" onClick={close}>
+                  Start a project
+                </Link>
+              )}
               <button
                 className="icon-button mobile-toggle"
                 type="button"
