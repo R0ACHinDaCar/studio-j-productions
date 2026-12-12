@@ -1,3 +1,24 @@
+export const aerialOptions = {
+  none: { label: "No aerial coverage", price: 0 },
+  standard: { label: "Standard aerial coverage", price: 100 },
+  extended: { label: "Extended aerial coverage", price: 200 },
+} as const;
+export type AerialLevel = keyof typeof aerialOptions;
+
+export function readAerial(value: unknown): AerialLevel | null {
+  if (value === undefined) return "none";
+  return typeof value === "string" && Object.hasOwn(aerialOptions, value)
+    ? (value as AerialLevel)
+    : null;
+}
+
+export function aerialLabel(level: AerialLevel) {
+  const choice = aerialOptions[level];
+  return choice.price
+    ? choice.label + " (+$" + choice.price + ")"
+    : choice.label;
+}
+
 // Bump when changing quoted prices or what a package includes.
 export const pricingVersion = 2;
 export const coverageChoices = [1, 2, 4, 8] as const;
@@ -68,7 +89,8 @@ export function projectEstimate(service: string, value: unknown) {
     (choice) => choice === input.hours,
   );
   const tier = packageNames.find((choice) => choice === input.tier);
-  if (!hours || !delivery || !tier) return null;
+  const aerial = readAerial(input.aerial);
+  if (!hours || !delivery || !tier || !aerial) return null;
 
   const extended = tier === "Extended";
   const upgraded = tier !== "Essential";
@@ -120,7 +142,13 @@ export function projectEstimate(service: string, value: unknown) {
       );
     if (extended) deliverables.push("A third cut for another format");
   }
+  if (aerial !== "none") {
+    low += aerialOptions[aerial].price;
+    high += aerialOptions[aerial].price;
+    deliverables.push(aerialLabel(aerial));
+  }
   return {
+    aerial,
     tier,
     wedding,
     coverage,

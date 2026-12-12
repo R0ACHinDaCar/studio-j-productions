@@ -16,6 +16,9 @@ import {
   type CustomBrief,
 } from "@/lib/custom-brief";
 import {
+  aerialLabel,
+  aerialOptions,
+  type AerialLevel,
   packageNames,
   planningOptions,
   pricingVersion,
@@ -209,6 +212,7 @@ export function Inquiry({
   const wedding = service === "Events" && projectType === "Wedding";
   const [shootHours, setShootHours] = useState<number | null>(null);
   const [shootDelivery, setShootDelivery] = useState("");
+  const [aerial, setAerial] = useState<AerialLevel>("none");
   const [tier, setTier] = useState<(typeof packageNames)[number]>("Essential");
   const [mood, setMood] = useState("Find it together");
   const [format, setFormat] = useState("Not sure yet");
@@ -230,7 +234,7 @@ export function Inquiry({
   const options = planningOptions(service, wedding);
   const hours = shootHours ?? options?.hours ?? 1;
   const delivery = shootDelivery || options?.deliveries[0] || "";
-  const plan = { pricingVersion, wedding, hours, delivery, tier };
+  const plan = { pricingVersion, wedding, hours, delivery, tier, aerial };
   const estimate = projectEstimate(service, plan);
   const savedPlans = useRef(
     new Map<
@@ -239,6 +243,7 @@ export function Inquiry({
         hours: number | null;
         delivery: string;
         tier: typeof tier;
+        aerial: AerialLevel;
       }
     >(),
   );
@@ -258,11 +263,13 @@ export function Inquiry({
         hours: shootHours,
         delivery: shootDelivery,
         tier,
+        aerial,
       });
       const saved = savedPlans.current.get(nextKey);
       setShootHours(saved?.hours ?? null);
       setShootDelivery(saved?.delivery ?? "");
       setTier(saved?.tier ?? "Essential");
+      setAerial(saved?.aerial ?? "none");
     }
     if (next === customService) {
       const choices = customOutputs(type);
@@ -351,7 +358,9 @@ export function Inquiry({
             .filter(Boolean)
             .join("\n\n"),
           service,
-          ...(custom ? { customBrief } : { estimate: plan, additionalRequest }),
+          ...(custom
+            ? { customBrief, aerial }
+            : { estimate: plan, additionalRequest }),
           projectType,
           format,
           upgrades: extras,
@@ -637,6 +646,32 @@ export function Inquiry({
                   </>
                 )}
                 {step === 1 && (options || custom) && (
+                  <label className="field brief-aerial">
+                    Aerial coverage (optional)
+                    <select
+                      name="aerial"
+                      value={aerial}
+                      onChange={(event) =>
+                        setAerial(event.currentTarget.value as AerialLevel)
+                      }
+                    >
+                      {(Object.keys(aerialOptions) as AerialLevel[]).map(
+                        (level) => (
+                          <option key={level} value={level}>
+                            {aerialLabel(level)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                    <small>
+                      Standard adds a few establishing shots of one location.
+                      Extended adds a planned sequence or a wider set of aerial
+                      photos from several angles. Jake confirms site access and
+                      weather.
+                    </small>
+                  </label>
+                )}
+                {step === 1 && (options || custom) && (
                   <details
                     className="extra-fields brief-direction"
                     open={directionOpen}
@@ -722,6 +757,9 @@ export function Inquiry({
                           " · " +
                           estimate?.range +
                           " estimated. Where should Jake follow up?"}
+                      {custom &&
+                        aerial !== "none" &&
+                        " Requested add-on: " + aerialLabel(aerial) + "."}
                     </p>
                     <div className="form-stack">
                       <div className="two-fields">

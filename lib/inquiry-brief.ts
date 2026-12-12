@@ -11,6 +11,11 @@ export function inquiryBrief(lead: Lead) {
     const saved = raw as Record<string, unknown>;
     return {
       type: asText(saved.projectType),
+      offer: asText(saved.offer),
+      businessName: asText(saved.businessName),
+      reelFocus: asText(saved.reelFocus),
+      reelCta: asText(saved.reelCta),
+      promotionSource: asText(saved.promotionSource),
       direction: asText(saved.direction),
       format: asText(saved.format),
       extras: asList(saved.extras),
@@ -41,6 +46,11 @@ export function inquiryBrief(lead: Lead) {
     );
   return {
     type: wedding ? "Wedding" : "",
+    offer: "",
+    businessName: "",
+    reelFocus: "",
+    reelCta: "",
+    promotionSource: "",
     direction: direction?.[1] || "",
     format: format?.slice("Format: ".length) || "",
     extras: sections.filter(

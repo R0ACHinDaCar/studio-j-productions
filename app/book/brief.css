@@ -686,6 +686,7 @@
 }
 .brief-choice-other .brief-tile { margin: 0; }
 .custom-timing { margin-top: 1rem; }
+.brief-aerial { margin-top: 1.1rem; }
 
 
 @property --brief-ink-color {
@@ -736,3 +737,15 @@
   .brief-progress li[aria-current]::before,
   .brief-progress li[data-complete="true"]::before { transform: scaleX(1); }
 }
+
+.winter-book-link {
+  display: block;
+  width: fit-content;
+  margin: 0 0 1.5rem auto;
+  padding-bottom: .25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .95rem;
+  text-decoration: none;
+}
+.winter-book-link:hover { border-color: currentColor; }

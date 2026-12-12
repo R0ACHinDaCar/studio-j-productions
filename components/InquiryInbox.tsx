@@ -84,8 +84,14 @@ function InquiryCard({
         <dl className="inquiry-facts">
           <Fact label="Shoot date">{scheduled || "To be decided"}</Fact>
           <Fact label="Location">{lead.location || "To be decided"}</Fact>
+          <Fact label="Business">{brief.businessName}</Fact>
+          <Fact label="Reel focus">{brief.reelFocus}</Fact>
+          <Fact label="Call to action">{brief.reelCta}</Fact>
+          <Fact label="Found through">{brief.promotionSource}</Fact>
           <Fact label="Package">{brief.tier}</Fact>
-          <Fact label="Estimated price">{brief.range}</Fact>
+          <Fact label={brief.offer ? "Offer price" : "Estimated price"}>
+            {brief.range}
+          </Fact>
           <Fact label="Coverage">{brief.coverage}</Fact>
           <Fact label="Delivery timing">{brief.timing}</Fact>
           <Fact label="Format">{brief.format}</Fact>

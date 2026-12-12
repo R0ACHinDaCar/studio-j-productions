@@ -6,6 +6,7 @@ import { SelectionRail } from "./SelectionRail";
 import { usePanelGlide } from "./usePanelGlide";
 import { ProjectArchiveControl } from "./ProjectArchiveControl";
 import { InquiryInbox } from "./InquiryInbox";
+import { ProjectDocuments } from "./ProjectDocuments";
 import { ProofPanel } from "./ProofPanel";
 import {
   useActionState,
@@ -628,6 +629,7 @@ export function Admin({
                         )
                       }
                     />
+                    <ProjectDocuments key={"documents-" + project.id} projectId={project.id} clientId={project.client_id} />
                     <ProofPanel
                       key={project.id}
                       projectId={project.id}

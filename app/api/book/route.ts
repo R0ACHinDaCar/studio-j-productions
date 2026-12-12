@@ -2,7 +2,11 @@ import { customService, readCustomBrief } from "@/lib/custom-brief";
 import { inquirySubjects, projectTypesFor } from "@/lib/project-types";
 import { createClient } from "@supabase/supabase-js";
 import { formats, upgrades } from "@/lib/studio";
+import { holidayReel, holidayRequest } from "@/lib/holiday-reel";
+import { todayInStudio } from "@/lib/project-dates";
 import {
+  aerialLabel,
+  readAerial,
   projectEstimate,
   estimateSummary,
   pricingVersion,
@@ -29,10 +33,20 @@ export async function POST(req: Request) {
   if (!body || typeof body !== "object")
     return fail("Please check the form and try again.", 400);
   if (body.website) return Response.json({ success: true });
+  if (body.offer !== undefined && body.offer !== holidayReel.id)
+    return fail(
+      "This offer is unavailable. Visit the project builder for a current quote.",
+      400,
+    );
+  const holiday =
+    body.offer === holidayReel.id
+      ? holidayRequest(body, todayInStudio())
+      : null;
+  if (holiday && "error" in holiday) return fail(holiday.error, holiday.status);
   const name = clean(body.name, 120),
     email = clean(body.email, 254).toLowerCase();
-  const service = clean(body.service, 80),
-    location = clean(body.location, 250);
+  const service = holiday ? "Promotional Content" : clean(body.service, 80),
+    location = holiday ? holiday.location : clean(body.location, 250);
   if (
     !name ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -40,7 +54,11 @@ export async function POST(req: Request) {
     !inquirySubjects.some((s) => s.name === service)
   )
     return fail("Enter your name, email, service, and shoot location.", 400);
-  const format = formats.includes(body.format) ? body.format : "";
+  const format = holiday
+    ? "Vertical"
+    : formats.includes(body.format)
+      ? body.format
+      : "";
   const extras = Array.isArray(body.upgrades)
     ? upgrades.filter((u) => body.upgrades.includes(u))
     : [];
@@ -60,14 +78,21 @@ export async function POST(req: Request) {
     typeof body.id === "string" && validId.test(body.id)
       ? body.id
       : crypto.randomUUID();
-  const projectType = clean(body.projectType, 80);
+  const projectType = holiday ? holidayReel.type : clean(body.projectType, 80);
   if (
+    !holiday &&
     body.projectType !== undefined &&
     (!projectTypesFor(service).includes(projectType) ||
       (estimate && (projectType === "Wedding") !== estimate.wedding))
   )
     return fail("Choose a project type for this service.", 400);
   const personalQuote = service === customService;
+  const aerial = readAerial(
+    personalQuote ? body.aerial : body.estimate?.aerial,
+  );
+  if (!aerial || (!personalQuote && body.aerial !== undefined))
+    return fail("Choose one of the available aerial coverage options.", 400);
+  if (personalQuote && aerial !== "none") extras.push(aerialLabel(aerial));
   const custom = personalQuote
     ? readCustomBrief(body.customBrief, projectType)
     : null;
@@ -82,10 +107,9 @@ export async function POST(req: Request) {
       body.additionalRequest.length > 600)
   )
     return fail("Keep additional deliverables under 600 characters.", 400);
-  const additionalRequest = personalQuote
-    ? ""
-    : clean(body.additionalRequest, 600);
-  const direction = clean(body.direction, 100);
+  const additionalRequest =
+    personalQuote || holiday ? "" : clean(body.additionalRequest, 600);
+  const direction = holiday ? "" : clean(body.direction, 100);
   const lead = {
     id,
     name,
@@ -93,7 +117,7 @@ export async function POST(req: Request) {
     service,
     location,
     phone: clean(body.phone, 60) || null,
-    date: clean(body.date, 40) || null,
+    date: (holiday ? holiday.date : clean(body.date, 40)) || null,
     details:
       clean(typeof body.notes === "string" ? body.notes : body.details, 4500) ||
       null,
@@ -103,6 +127,7 @@ export async function POST(req: Request) {
       direction,
       format,
       extras,
+      ...(aerial !== "none" && { aerial }),
       tier: estimate?.tier,
       range: estimate?.range,
       coverage: custom?.coverage || estimate?.coverageLabel,
@@ -113,10 +138,21 @@ export async function POST(req: Request) {
         timing: custom.timing,
       }),
       ...(additionalRequest && { additionalRequest }),
+      ...(holiday && {
+        offer: holidayReel.id,
+        businessName: holiday.business,
+        reelFocus: holiday.focus,
+        reelCta: holiday.cta,
+        promotionSource: holiday.source,
+        range: holidayReel.price,
+        coverage: holidayReel.coverage,
+        deliverables: holidayReel.deliverables,
+      }),
     },
     budget:
       [
         custom && "Personal quote requested",
+        holiday && holidayReel.type + " · " + holidayReel.price,
         estimate && "Planning estimate: " + estimateSummary(estimate),
         format && "Format: " + format,
         ...extras,
@@ -147,16 +183,28 @@ export async function POST(req: Request) {
           from: "Studio J Productions <noreply@studiojproductions.net>",
           to: [process.env.NOTIFICATION_EMAIL],
           reply_to: email,
-          subject: "New Studio J inquiry · " + service,
+          subject:
+            "New Studio J inquiry · " +
+            (holiday ? holidayReel.type + " · " + holidayReel.price : service),
           text: [
             name,
             email,
             lead.phone,
+            holiday && "Business: " + holiday.business,
+            holiday && "Reel focus: " + holiday.focus,
+            holiday?.cta && "Call to action: " + holiday.cta,
+            holiday && "Inquiry source: " + holiday.source,
             [service, projectType].filter(Boolean).join(" · "),
             direction && "Creative direction: " + direction,
             location,
             lead.date,
             lead.budget,
+            holiday &&
+              [
+                holidayReel.coverage,
+                ...holidayReel.deliverables,
+                "Booking request awaiting confirmation",
+              ].join(" · "),
             custom?.outputs.length &&
               "Requested outputs: " + custom.outputs.join(" · "),
             custom?.request && "Project idea: " + custom.request,

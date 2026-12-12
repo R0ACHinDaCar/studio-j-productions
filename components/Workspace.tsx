@@ -1,6 +1,7 @@
 "use client";
 import { deliveryLinks } from "@/lib/delivery";
 import { DeliveryResources } from "./DeliveryResources";
+import { ProjectDocuments } from "./ProjectDocuments";
 import { ProofPanel } from "./ProofPanel";
 import { Activity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
@@ -210,6 +211,7 @@ function StudioProject({
           </div>
         </div>
       </div>
+      <ProjectDocuments key={project.id} projectId={project.id} />
       <ProofPanel projectId={project.id} />
       <div className="client-columns">
         <section className="workspace-card resources">

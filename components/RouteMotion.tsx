@@ -10,6 +10,7 @@ const pages: Record<string, string> = {
   "/services": "services",
   "/about": "about",
   "/book": "book",
+  "/holiday-reel": "book",
 };
 
 const reducedMotion = () =>

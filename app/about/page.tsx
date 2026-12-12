@@ -55,8 +55,8 @@ export default function About() {
               <summary>What’s in my camera bag?</summary>
               <p>
                 Sony FX30 cinema camera, Sony A7 III, DJI RS3 and RS3 Mini
-                gimbals, GoPro Hero 12, wireless microphones, studio lighting,
-                and much more.
+                gimbals, DJI Mini 3 Pro drone, GoPro Hero 12, wireless
+                microphones, studio lighting, and much more.
               </p>
             </details>
           </div>

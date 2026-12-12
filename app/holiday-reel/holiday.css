@@ -1,0 +1,177 @@
+.holiday-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: start;
+  gap: clamp(2rem, 6vw, 6rem);
+  max-width: 74rem;
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+.holiday-story h1 {
+  margin: 0.65rem 0 1.25rem;
+  font-size: clamp(3.4rem, 6vw, 6.5rem);
+  line-height: 0.98;
+}
+.holiday-story .lead {
+  margin-bottom: 1.4rem;
+}
+.holiday-story > p:not(.label) {
+  max-width: 40ch;
+}
+.holiday-story figure {
+  margin: 1.75rem 0 0;
+}
+.holiday-story img {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 19vw, 17rem);
+  object-fit: cover;
+  object-position: 50% 52%;
+  border-radius: 12px;
+}
+.holiday-story figcaption,
+.holiday-window,
+.holiday-price span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.holiday-story figcaption {
+  margin-top: 0.4rem;
+}
+.holiday-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.holiday-price strong {
+  font-size: 2.1rem;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+.holiday-window {
+  margin-top: 0.8rem;
+}
+.holiday-request {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(1.25rem, 3vw, 2.4rem);
+}
+.holiday-request h2 {
+  font-size: clamp(1.9rem, 3vw, 3rem);
+  line-height: 1.1;
+}
+.holiday-form > button {
+  justify-self: start;
+}
+.holiday-form .fine {
+  margin: 0;
+}
+.holiday-receipt {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .holiday-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.3rem;
+  }
+  .holiday-story figure {
+    display: none;
+  }
+}
+.reel-markets {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.9rem 0 0;
+}
+.reel-markets div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  align-items: baseline;
+}
+.reel-markets dt {
+  font-weight: 570;
+}
+.reel-markets dd {
+  color: var(--muted);
+  margin: 0;
+}
+.holiday-step,
+.reel-focus {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.holiday-step:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+}
+.holiday-step[hidden] {
+  display: none;
+}
+.reel-focus legend {
+  padding: 0;
+  margin-bottom: 0.65rem;
+  font-weight: 550;
+}
+.reel-focus > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.reel-focus label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.reel-focus input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.reel-focus span {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.8rem;
+}
+.reel-focus input:checked + span {
+  background: #e9ebe0;
+  border-color: #656e56;
+}
+.reel-focus input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.winter-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+}
+.winter-actions .text-link {
+  margin-right: auto;
+  background: transparent;
+  border: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-step:not([hidden]) {
+    animation: reel-step 0.26s ease-out;
+  }
+  @keyframes reel-step {
+    from {
+      opacity: 0.35;
+      transform: translateY(5px);
+    }
+  }
+}
