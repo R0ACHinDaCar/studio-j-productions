@@ -175,3 +175,13 @@
     }
   }
 }
+.holiday-inactive {
+  max-width: 44rem;
+  padding-block: clamp(3.5rem, 9vw, 8rem);
+}
+.holiday-inactive h1 {
+  font-size: clamp(2.7rem, 6vw, 4.8rem);
+}
+.holiday-inactive .button {
+  margin-top: 0.5rem;
+}

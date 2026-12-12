@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "@/components/RouteMotion";
 import { HolidayReelForm } from "@/components/HolidayReelForm";
 import { holidayReel, holidayReelOpen, reelSource } from "@/lib/holiday-reel";
@@ -5,16 +7,49 @@ import { todayInStudio } from "@/lib/project-dates";
 import "./holiday.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "The $125 Winter Reel",
-  description:
-    "Build a $125 vertical Instagram reel for your local business. Cumming and Forsyth County shoots in December, Macon and Bibb County shoots in January.",
-  alternates: { canonical: "/holiday-reel" },
-  openGraph: {
-    title: "The $125 Winter Reel · Studio J Productions",
-    images: ["/media/the-well-burger.webp"],
-  },
-};
+const campaignDay = cache(() => todayInStudio());
+
+function inactiveOffer(today: string) {
+  if (today < holidayReel.start)
+    return {
+      title: "Winter reel requests open December 12.",
+      description:
+        "Return December 12 for the winter reel, or start planning a business video with Jake today.",
+    };
+  return {
+    title: "The winter reel offer has ended.",
+    description:
+      "You can still plan a business video with Jake. Tell him what you’d like to film in the regular project builder.",
+  };
+}
+
+export function generateMetadata(): Metadata {
+  const today = campaignDay();
+  const open = holidayReelOpen(today);
+  const { title, description } = open
+    ? {
+        title: "The $125 Winter Reel",
+        description:
+          "Request a $125 vertical Instagram reel for your local business. See the current filming areas, dates and package details.",
+      }
+    : inactiveOffer(today);
+  const image = open ? "/media/the-well-burger.webp" : "/media/reel-cover.webp";
+  const listingTitle = title.replace(/\.$/, "");
+  const shareTitle = listingTitle + " · Studio J Productions";
+  return {
+    title: listingTitle,
+    description,
+    alternates: { canonical: "/holiday-reel" },
+    robots: { index: open, follow: true },
+    openGraph: { title: shareTitle, description, images: [image] },
+    twitter: {
+      card: "summary_large_image",
+      title: shareTitle,
+      description,
+      images: [image],
+    },
+  };
+}
 
 export default async function HolidayPage({
   searchParams,
@@ -24,8 +59,25 @@ export default async function HolidayPage({
     source?: string | string[];
   }>;
 }) {
-  const today = todayInStudio();
-  const open = holidayReelOpen(today);
+  const today = campaignDay();
+  if (!holidayReelOpen(today)) {
+    const { title, description } = inactiveOffer(today);
+    return (
+      <main id="main" className="wrap holiday-inactive">
+        <section className="holiday-receipt" aria-labelledby="holiday-title">
+          <p className="label">Studio J Productions · Winter Reel</p>
+          <h1 id="holiday-title">{title}</h1>
+          <p>{description}</p>
+          <Link
+            href="/book?service=Promotional%20Content"
+            className="button ink"
+          >
+            Build a project
+          </Link>
+        </section>
+      </main>
+    );
+  }
   const query = await searchParams;
   const source = reelSource(query.utm_source) || reelSource(query.source);
   return (
@@ -50,24 +102,20 @@ export default async function HolidayPage({
           vertical Instagram reel with one round of revisions. Aerial coverage
           is available separately through the project builder.
         </p>
-        {open && (
-          <dl className="reel-markets">
-            {holidayReel.markets
-              .filter((market) => today <= market.end)
-              .map((market) => (
-                <div key={market.name}>
-                  <dt>{market.name.replace(", GA", "")}</dt>
-                  <dd>{market.dates}</dd>
-                </div>
-              ))}
-          </dl>
-        )}
-        {open && (
-          <p className="holiday-window">
-            Request your shoot online by January 31, 2027. You can request a
-            January date in advance.
-          </p>
-        )}
+        <dl className="reel-markets">
+          {holidayReel.markets
+            .filter((market) => today <= market.end)
+            .map((market) => (
+              <div key={market.name}>
+                <dt>{market.name.replace(", GA", "")}</dt>
+                <dd>{market.dates}</dd>
+              </div>
+            ))}
+        </dl>
+        <p className="holiday-window">
+          Request your shoot online by January 31, 2027. You can request a
+          January date in advance.
+        </p>
         <figure>
           <img
             src="/media/the-well-burger.webp"
@@ -80,31 +128,11 @@ export default async function HolidayPage({
       </section>
       <section
         className="holiday-request"
-        id={open ? "build-reel" : undefined}
-        tabIndex={open ? -1 : undefined}
+        id="build-reel"
+        tabIndex={-1}
         aria-label="Build a winter reel"
       >
-        {open ? (
-          <HolidayReelForm today={today} source={source} />
-        ) : (
-          <div className="holiday-receipt">
-            <h2>
-              {today < holidayReel.start
-                ? "Requests open December 12."
-                : "The winter offer has ended."}
-            </h2>
-            <p>
-              You can plan another business reel with Jake through the project
-              builder.
-            </p>
-            <Link
-              href="/book?service=Promotional%20Content"
-              className="button ink"
-            >
-              Build a project
-            </Link>
-          </div>
-        )}
+        <HolidayReelForm today={today} source={source} />
       </section>
     </main>
   );

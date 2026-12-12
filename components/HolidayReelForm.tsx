@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/RouteMotion";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { holidayReel, reelMarkets, reelSources } from "@/lib/holiday-reel";
 import { studioEmail } from "@/lib/studio";
@@ -12,6 +13,7 @@ export function HolidayReelForm({
   today: string;
   source: string;
 }) {
+  const router = useRouter();
   const markets = reelMarkets(today);
   const [area, setArea] = useState<string>(
     markets.length === 1 ? markets[0].name : "",
@@ -60,8 +62,10 @@ export function HolidayReelForm({
         }),
       });
       const result = await response.json();
-      if (response.status === 410) setClosed(true);
-      else if (!response.ok || !result.success)
+      if (response.status === 410) {
+        setClosed(true);
+        router.refresh();
+      } else if (!response.ok || !result.success)
         setError(result.error || "Your request couldn’t be saved. Try again.");
       else setRecipient(String(data.get("email")).trim());
     } catch {
