@@ -97,8 +97,8 @@ export function HolidayReelForm({
           Request received.
         </h2>
         <p>
-          Jake will follow up at <strong>{recipient}</strong> to agree on a
-          time. Your shoot is booked once Jake confirms it with you.
+          Jake will follow up at <strong>{recipient}</strong>. Your shoot is
+          booked once Jake confirms the location and date with you.
         </p>
         <Link className="text-link" href="/work">
           Explore the work
@@ -187,7 +187,7 @@ export function HolidayReelForm({
             </option>
             {markets.map((item) => (
               <option key={item.name} value={item.name}>
-                {item.name} · {item.dates}
+                {item.label} · {item.dates}
               </option>
             ))}
           </select>

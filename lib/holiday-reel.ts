@@ -9,12 +9,14 @@ export const holidayReel = {
   markets: [
     {
       name: "Cumming / Forsyth County, GA",
+      label: "Forsyth & within an hour of Cumming",
       start: "2026-12-12",
       end: "2026-12-31",
       dates: "Dec 12–31, 2026",
     },
     {
       name: "Macon / Bibb County, GA",
+      label: "Macon / Bibb County",
       start: "2027-01-11",
       end: "2027-01-31",
       dates: "Jan 11–31, 2027",
@@ -121,7 +123,7 @@ export function holidayRequest(
     };
   return {
     business,
-    location: address + " · " + market.name,
+    location: address + " · " + market.label,
     date,
     focus,
     cta: cta.trim(),

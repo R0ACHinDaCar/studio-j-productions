@@ -107,14 +107,14 @@ export default async function HolidayPage({
             .filter((market) => today <= market.end)
             .map((market) => (
               <div key={market.name}>
-                <dt>{market.name.replace(", GA", "")}</dt>
+                <dt>{market.label}</dt>
                 <dd>{market.dates}</dd>
               </div>
             ))}
         </dl>
         <p className="holiday-window">
-          Request your shoot online by January 31, 2027. You can request a
-          January date in advance.
+          Send your request by January 31, 2027. Jake will confirm your shoot
+          location and date with you.
         </p>
         <figure>
           <img
