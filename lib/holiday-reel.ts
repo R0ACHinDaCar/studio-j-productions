@@ -21,7 +21,7 @@ export const holidayReel = {
     },
   ],
   focuses: ["A product", "A service", "Our team", "Help me choose"],
-  coverage: "Up to 30 minutes at one local business location",
+  coverage: "Up to 45 minutes at one local business location",
   deliverables: [
     "One edited 15–30 second vertical Instagram reel",
     "One round of revisions",

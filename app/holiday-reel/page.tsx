@@ -46,7 +46,7 @@ export default async function HolidayPage({
           <span>One winter business reel</span>
         </div>
         <p>
-          One location, up to 30 minutes on site, and one edited 15–30 second
+          {holidayReel.coverage}. You’ll receive one edited 15–30 second
           vertical Instagram reel with one round of revisions. Aerial coverage
           is available separately through the project builder.
         </p>

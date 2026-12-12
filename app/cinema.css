@@ -390,3 +390,28 @@
     transform: none;
   }
 }
+.winter-home-band {
+  background: #eceee5;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.winter-home-band a {
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.55rem var(--gutter);
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.85rem;
+  color: #354234;
+  font-size: 0.87rem;
+  text-decoration: none;
+}
+.winter-home-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

@@ -8,11 +8,24 @@ import "./studio-portrait.css";
 import "./featured-wedding.css";
 import { LegacyLanding } from "@/components/LegacyLanding";
 import { services } from "@/lib/studio";
+import { holidayReel, holidayReelOpen } from "@/lib/holiday-reel";
+
+export const dynamic = "force-dynamic";
 
 export default function Home() {
   return (
     <main id="main">
       <LegacyLanding />
+      {holidayReelOpen() && (
+        <aside className="winter-home-band" aria-label="Winter offer">
+          <Link href="/holiday-reel?utm_source=website">
+            <span>Winter reels for local businesses · <strong>{holidayReel.price}</strong></span>
+            <span className="winter-home-action">
+              View offer <Icon name="arrow-right" size={14} />
+            </span>
+          </Link>
+        </aside>
+      )}
       <section className="opening-titles wrap" aria-labelledby="opening-title">
         <div className="opening-credit">
           <p>Film &amp; photography</p>

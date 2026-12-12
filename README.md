@@ -6,6 +6,10 @@ The public portfolio, project inquiry form, client portal, and studio desk run o
 
 Use Node 22 or newer. Run `npm ci`, set the variables listed in `.env.example`, then run `npm run dev`. Run `npm run check` and `npm run build` to verify a release. Vercel runs the build on deployment.
 
+## Winter reel offer
+
+The homepage links to `/holiday-reel` while the promotion is open in the America/New_York time zone. The $125 package includes up to 45 minutes on site at one local business, one edited 15–30 second vertical reel and one revision. The form collects requests for Jake to confirm. It saves the offer and its source with the inquiry and includes the same scope in the studio notification. The campaign dates, markets and coverage live in `lib/holiday-reel.ts`.
+
 ## Invite a client
 
 For a single job, choose **New one-off project** at `/admin`, enter the client name and project title, and set a project password. Add a photo gallery, a video delivery link, or a shared folder when the files are ready. Copy the project link and share its password separately. The client can open that one project without an account or email address.
